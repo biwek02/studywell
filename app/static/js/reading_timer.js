@@ -6,14 +6,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const display = document.getElementById("reading-time-display");
     const status = document.getElementById("reading-timer-status");
+
     const pauseButton = document.getElementById("pause-reading");
     const resumeButton = document.getElementById("resume-reading");
     const finishButton = document.getElementById("finish-reading");
 
+    const reader = document.getElementById("reader-container");
+
+    const completionPanel = document.getElementById(
+        "reading-completion"
+    );
+
+    const completedTime = document.getElementById(
+        "completed-reading-time"
+    );
+
+    const progressTrack = document.querySelector(
+        ".reader-progress-track"
+    );
+
     if (
-        !display || !status ||
-        !pauseButton || !resumeButton || !finishButton
+        !display ||
+        !status ||
+        !pauseButton ||
+        !resumeButton ||
+        !finishButton ||
+        !reader ||
+        !completionPanel ||
+        !completedTime
     ) {
+        console.error("Reading interface is incomplete.");
         return;
     }
 
@@ -28,11 +50,14 @@ document.addEventListener("DOMContentLoaded", () => {
         finishButton.disabled = true;
 
         return;
+
     }
 
-    let remainingSeconds = Math.ceil(minutes * 60);
+    const totalMilliseconds = Math.ceil(minutes * 60 * 1000);
 
-    let deadline = Date.now() + remainingSeconds * 1000;
+    let remainingMilliseconds = totalMilliseconds;
+
+    let deadline = 0;
 
     let interval = null;
 
@@ -42,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // FORMAT READING TIME
+    // FORMAT TIME
     // =====================================================
 
     function formatTime(seconds) {
@@ -61,13 +86,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // UPDATE INTERFACE
+    // RENDER TIMER
     // =====================================================
 
     function render() {
 
         display.textContent = formatTime(
-            remainingSeconds
+            Math.ceil(remainingMilliseconds / 1000)
         );
 
         pauseButton.hidden = !running || completed;
@@ -76,17 +101,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
         finishButton.disabled = completed;
 
-        status.textContent = completed
+        const currentStatus = completed
             ? "Completed"
             : running
                 ? "In Progress"
                 : "Paused";
 
+        if (status.textContent !== currentStatus) {
+
+            status.textContent = currentStatus;
+
+        }
+
     }
 
 
     // =====================================================
-    // STOP INTERVAL
+    // STOP COUNTDOWN
     // =====================================================
 
     function stopInterval() {
@@ -103,12 +134,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // FINISH READING
+    // CALCULATE REMAINING TIME
+    // =====================================================
+
+    function refreshRemainingTime() {
+
+        if (!running) return;
+
+        remainingMilliseconds = Math.max(
+            0,
+            deadline - performance.now()
+        );
+
+    }
+
+
+    // =====================================================
+    // COMPLETE READING SESSION
     // =====================================================
 
     function finishReading() {
 
         if (completed) return;
+
+        refreshRemainingTime();
 
         stopInterval();
 
@@ -116,29 +165,77 @@ document.addEventListener("DOMContentLoaded", () => {
 
         completed = true;
 
+        const studiedSeconds = Math.floor(
+            (totalMilliseconds - remainingMilliseconds) / 1000
+        );
+
         render();
+
+
+        // Stop the camera.
 
         document.dispatchEvent(
             new Event("studywell:session-ended")
         );
 
+
+        // Leave full-screen reading mode.
+
+        reader.classList.remove("focus-reading");
+
+        document.body.classList.remove("reader-open");
+
+
+        // Hide reading interface.
+
+        reader.hidden = true;
+
+        reader.style.display = "none";
+
+        if (progressTrack) {
+
+            progressTrack.hidden = true;
+
+        }
+
+
+        // Display completed reading time.
+
+        completedTime.textContent = formatTime(
+            studiedSeconds
+        );
+
+
+        // Show completion interface.
+
+        completionPanel.hidden = false;
+
+        completionPanel.scrollIntoView({
+
+            behavior: "smooth",
+
+            block: "start"
+
+        });
+
+        completionPanel.focus({
+            preventScroll: true
+        });
+
     }
 
 
     // =====================================================
-    // UPDATE COUNTDOWN
+    // COUNTDOWN
     // =====================================================
 
     function updateCountdown() {
 
-        remainingSeconds = Math.max(
-            0,
-            Math.ceil(
-                (deadline - Date.now()) / 1000
-            )
-        );
+        if (!running || completed) return;
 
-        if (remainingSeconds === 0) {
+        refreshRemainingTime();
+
+        if (remainingMilliseconds <= 0) {
 
             finishReading();
 
@@ -152,14 +249,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // START OR RESUME READING
+    // START OR RESUME
     // =====================================================
 
     function startReading() {
 
         if (completed || running) return;
 
-        deadline = Date.now() + remainingSeconds * 1000;
+        deadline = performance.now() + remainingMilliseconds;
 
         running = true;
 
@@ -167,7 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         interval = setInterval(
             updateCountdown,
-            1000
+            250
         );
 
     }
@@ -181,9 +278,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!running || completed) return;
 
-        updateCountdown();
+        refreshRemainingTime();
 
-        if (completed) return;
+        if (remainingMilliseconds <= 0) {
+
+            finishReading();
+
+            return;
+
+        }
 
         running = false;
 
@@ -195,7 +298,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // BUTTON CONTROLS
+    // CONTROLS
     // =====================================================
 
     pauseButton.addEventListener(
@@ -214,9 +317,49 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
-    // =====================================================
-    // START AUTOMATICALLY WHEN MATERIAL OPENS
-    // =====================================================
+    document.addEventListener(
+        "visibilitychange",
+        () => {
+
+            if (!document.hidden) {
+
+                updateCountdown();
+
+            }
+
+        }
+    );
+
+
+    window.addEventListener(
+        "pagehide",
+        stopInterval
+    );
+
+    window.addEventListener(
+        "pageshow",
+        event => {
+
+            if (event.persisted && running && !completed) {
+
+                updateCountdown();
+
+                if (!completed && interval === null) {
+
+                    interval = setInterval(
+                        updateCountdown,
+                        250
+                    );
+
+                }
+
+            }
+
+        }
+    );
+
+
+    // Automatically start reading.
 
     startReading();
 

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Reading Rewards | StudyAI
+{% endblock %}
+
+
+{% block styles %}
+
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/rewards.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+    <div class="page-header">
+
+        <div>
+
+            <h1>Reading Rewards</h1>
+
+            <p class="subtitle">
+
+                {{ reward_data.session.material.title }}
+
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('materials.index') }}"
+           class="btn btn-secondary">
+
+            Back to Study Materials
+
+        </a>
+
+    </div>
+
+
+    {% if reward_data.reward_claimed %}
+
+        <div class="card session-reward-card">
+
+            <h2>Reward Already Claimed</h2>
+
+            <p>
+
+                You have already redeemed a reward
+                for this reading session.
+
+            </p>
+
+        </div>
+
+
+    {% elif reward_data.unlocked %}
+
+        <div class="card session-reward-card">
+
+            <div class="reward-unlocked-banner">
+
+                <div class="reward-celebration-icon">
+
+                    &#127873;
+
+                </div>
+
+                <h2>Reward Unlocked!</h2>
+
+                <p>
+
+                    You completed your required reading time.
+
+                </p>
+
+                <p>
+
+                    Time studied:
+
+                    {{ reward_data.session.studied_minutes }}
+
+                    minutes
+
+                </p>
+
+            </div>
+
+
+            {% if reward_data.rewards %}
+
+                <h2>Choose Your Reward</h2>
+
+                <div class="unlocked-reward-list">
+
+                    {% for reward in reward_data.rewards %}
+
+                        <div class="unlocked-reward-item">
+
+                            <div class="unlocked-reward-info">
+
+                                <h4>{{ reward.name }}</h4>
+
+                                <span>
+
+                                    {{ reward.reward_type | title }}
+
+                                </span>
+
+                            </div>
+
+                            <form method="POST"
+                                  action="{{ url_for(
+                                      'rewards.redeem_reading_reward',
+                                      session_id=reward_data.session.id,
+                                      reward_id=reward.id
+                                  ) }}">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <button type="submit"
+                                        class="btn btn-primary">
+
+                                    Claim Reward
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <h3>No Personal Rewards Added</h3>
+
+                <p>
+
+                    Add a reward before redeeming this
+                    completed reading session.
+
+                </p>
+
+                <a href="{{ url_for('rewards.index') }}"
+                   class="btn btn-primary">
+
+                    Add Personal Rewards
+
+                </a>
+
+            {% endif %}
+
+            <p class="reward-independence-note">
+
+                One reward can be claimed per eligible
+                reading session. Practice quizzes are optional.
+
+            </p>
+
+        </div>
+
+
+    {% else %}
+
+        <div class="card session-reward-card">
+
+            <div class="session-reward-locked">
+
+                <div class="reward-lock-icon">
+
+                    &#128274;
+
+                </div>
+
+                <h2>Reward Locked</h2>
+
+                <p>
+
+                    Complete the required reading time
+                    to unlock your personal rewards.
+
+                </p>
+
+                <p>
+
+                    Time recorded:
+
+                    {{ reward_data.session.studied_minutes }}
+
+                    minutes.
+
+                </p>
+
+                <p>
+
+                    Time required:
+
+                    {{ reward_data.session.target_seconds / 60 }}
+
+                    minutes.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+{% endblock %}

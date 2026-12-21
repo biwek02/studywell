@@ -17,6 +17,7 @@ from app.models import (
     StudyMaterial,
     StudySession,
     FocusSession,
+    ReadingSession,
     Quiz,
     QuizQuestion,
     QuizAttempt,
@@ -50,13 +51,19 @@ def ownership_condition(model, owner_id):
     # Models with direct ownership.
 
     if model in (
+
         Course,
+
         Availability,
+
         Reward,
+
         RewardPreference
+
     ):
 
         return model.owner_id == owner_id
+
 
     # Models belonging to a course.
 
@@ -65,6 +72,7 @@ def ownership_condition(model, owner_id):
         return model.course_id.in_(
             owned_ids(Course, owner_id)
         )
+
 
     # Learning topics.
 
@@ -77,14 +85,17 @@ def ownership_condition(model, owner_id):
             ),
 
             or_(
+
                 Topic.task_id.is_(None),
 
                 Topic.task_id.in_(
                     owned_ids(Task, owner_id)
                 )
+
             )
 
         )
+
 
     # Study materials and quizzes.
 
@@ -94,6 +105,7 @@ def ownership_condition(model, owner_id):
             owned_ids(Topic, owner_id)
         )
 
+
     # Scheduled study sessions.
 
     if model is StudySession:
@@ -101,6 +113,7 @@ def ownership_condition(model, owner_id):
         return StudySession.task_id.in_(
             owned_ids(Task, owner_id)
         )
+
 
     # Focus and timer sessions.
 
@@ -110,6 +123,27 @@ def ownership_condition(model, owner_id):
             owned_ids(StudySession, owner_id)
         )
 
+
+    # Reading sessions.
+
+    if model is ReadingSession:
+
+        return and_(
+
+            ReadingSession.owner_id == owner_id,
+
+            ReadingSession.material_id.in_(
+
+                owned_ids(
+                    StudyMaterial,
+                    owner_id
+                )
+
+            )
+
+        )
+
+
     # Quiz questions and attempts.
 
     if model in (QuizQuestion, QuizAttempt):
@@ -117,6 +151,7 @@ def ownership_condition(model, owner_id):
         return model.quiz_id.in_(
             owned_ids(Quiz, owner_id)
         )
+
 
     # Student quiz answers.
 
@@ -134,6 +169,7 @@ def ownership_condition(model, owner_id):
 
         )
 
+
     # Reward history.
 
     if model is RewardHistory:
@@ -150,8 +186,11 @@ def ownership_condition(model, owner_id):
 
         )
 
+
     raise ValueError(
+
         f"Ownership is not configured for {model.__name__}."
+
     )
 
 
@@ -164,8 +203,11 @@ def owned_ids(model, owner_id):
     return select(model.id).where(
 
         ownership_condition(
+
             model,
+
             owner_id
+
         )
 
     )
@@ -182,8 +224,11 @@ def owned_query(model):
     return model.query.filter(
 
         ownership_condition(
+
             model,
+
             owner_id
+
         )
 
     )
@@ -213,16 +258,23 @@ def assign_ownership(record):
         record,
 
         (
+
             Course,
+
             Availability,
+
             Reward,
+
             RewardPreference
+
         )
 
     ):
 
         raise ValueError(
+
             "This model does not support direct ownership."
+
         )
 
     owner_id = get_current_owner_id()
@@ -230,8 +282,11 @@ def assign_ownership(record):
     existing_owner = record.owner_id
 
     if (
+
         existing_owner is not None
+
         and existing_owner != owner_id
+
     ):
 
         abort(403)

@@ -27,6 +27,14 @@ from app.rewards.service import (
     is_reward_unlocked,
     validate_reward_url
 )
+from flask_login import login_required
+
+from werkzeug.exceptions import HTTPException
+
+from app.rewards.service import (
+    get_reading_rewards,
+    claim_reading_reward
+)
 
 
 rewards_bp = Blueprint(
@@ -244,3 +252,95 @@ def open_reward(session_id, reward_id):
         )
 
     return redirect(session_url)
+# ============================================================
+# READING SESSION REWARD PAGE
+# ============================================================
+
+@rewards_bp.route(
+    "/reading/<int:session_id>"
+)
+@login_required
+def reading_rewards(session_id):
+
+    reward_data = get_reading_rewards(
+        session_id
+    )
+
+    return render_template(
+
+        "rewards/reading_rewards.html",
+
+        reward_data=reward_data
+
+    )
+
+
+# ============================================================
+# CLAIM READING REWARD
+# ============================================================
+
+@rewards_bp.route(
+    "/reading/<int:session_id>/claim/<int:reward_id>",
+    methods=["POST"]
+)
+@login_required
+def redeem_reading_reward(
+    session_id,
+    reward_id
+):
+
+    try:
+
+        destination = claim_reading_reward(
+
+            session_id,
+
+            reward_id
+
+        )
+
+        return redirect(
+
+            destination,
+
+            code=303
+
+        )
+
+    except HTTPException:
+
+        raise
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        flash(
+            str(error),
+            "error"
+        )
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Unable to claim reading reward"
+        )
+
+        flash(
+            "Unable to claim this reward.",
+            "error"
+        )
+
+    return redirect(
+
+        url_for(
+
+            "rewards.reading_rewards",
+
+            session_id=session_id
+
+        )
+
+    )

@@ -13,6 +13,13 @@ from app.ownership.service import (
     owned_query,
     assign_ownership
 )
+from app.models import ReadingSession
+
+from app.services.reading_session_service import (
+    get_reading_session,
+    is_reading_reward_unlocked,
+    utc_now
+)
 
 
 ALLOWED_REWARD_TYPES = {
@@ -320,3 +327,146 @@ def get_session_rewards(session):
         "quiz_required": False
 
     }
+# ============================================================
+# GET READING SESSION REWARDS
+# ============================================================
+
+def get_reading_rewards(session_id):
+
+    session = get_reading_session(
+        session_id
+    )
+
+    unlocked = is_reading_reward_unlocked(
+        session.id
+    )
+
+    return {
+
+        "session": session,
+
+        "unlocked": unlocked,
+
+        "rewards": (
+
+            get_all_rewards()
+
+            if unlocked
+
+            else []
+
+        ),
+
+        "reward_claimed": (
+            session.reward_claimed_at is not None
+        ),
+
+        "quiz_required": False
+
+    }
+
+
+# ============================================================
+# CLAIM READING SESSION REWARD
+# ============================================================
+
+def claim_reading_reward(
+    session_id,
+    reward_id
+):
+
+    session = get_reading_session(
+        session_id
+    )
+
+    if not is_reading_reward_unlocked(
+        session.id
+    ):
+
+        raise ValueError(
+
+            "This reward is locked or has "
+            "already been claimed."
+
+        )
+
+    # Retrieve only a reward owned by the current user.
+
+    reward = owned_query(
+        RewardPreference
+    ).filter_by(
+
+        id=reward_id,
+
+        is_active=True
+
+    ).first()
+
+    if reward is None:
+
+        raise ValueError(
+            "Reward not found or unavailable."
+        )
+
+    # Validate the destination before recording the claim.
+
+    destination = validate_reward_url(
+        reward.url
+    )
+
+    try:
+
+        # Atomic update prevents duplicate redemption
+        # of the same reading session.
+
+        updated = owned_query(
+
+            ReadingSession
+
+        ).filter(
+
+            ReadingSession.id == session_id,
+
+            ReadingSession.status == "completed",
+
+            ReadingSession.reward_unlocked.is_(True),
+
+            ReadingSession.target_seconds > 0,
+
+            ReadingSession.studied_seconds >=
+            ReadingSession.target_seconds,
+
+            ReadingSession.reward_claimed_at.is_(None)
+
+        ).update(
+
+            {
+
+                "reward_claimed_at": utc_now(),
+
+                "claimed_reward_id": reward.id,
+
+                "revision": ReadingSession.revision + 1
+
+            },
+
+            synchronize_session=False
+
+        )
+
+        if updated != 1:
+
+            raise ValueError(
+                "This reading reward has already been claimed "
+                "or is no longer available."
+            )
+
+        db.session.commit()
+
+        return destination
+
+    except Exception:
+
+        db.session.rollback()
+
+        raise

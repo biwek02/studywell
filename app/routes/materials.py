@@ -39,6 +39,18 @@ from app.services.material_service import (
 )
 
 
+from app.services.reading_session_service import (
+    start_reading_session,
+    get_reading_session,
+    pause_reading_session,
+    resume_reading_session,
+    complete_reading_session,
+    abandon_reading_session,
+    get_reading_progress,
+    get_reading_statistics
+)
+
+
 # ============================================================
 # STUDY MATERIAL BLUEPRINT
 # ============================================================
@@ -859,3 +871,157 @@ def preview(material_id):
         }
 
     })
+
+# ============================================================
+# READING SESSION API
+# ============================================================
+
+def reading_session_response(session, status_code=200):
+
+    response = jsonify({
+        "success": True,
+        "progress": get_reading_progress(session)
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response, status_code
+
+
+def _reading_action(action, record_id, error_message,
+                    success_code=200, conflict_code=409):
+
+    try:
+
+        session = action(record_id)
+
+        return reading_session_response(
+            session,
+            success_code
+        )
+
+    except HTTPException:
+
+        raise
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        return jsonify({
+            "success": False,
+            "error": str(error)
+        }), conflict_code
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(error_message)
+
+        return jsonify({
+            "success": False,
+            "error": error_message
+        }), 500
+
+
+@materials_bp.route(
+    "/<int:material_id>/reading/start",
+    methods=["POST"]
+)
+@login_required
+def start_reading(material_id):
+
+    return _reading_action(
+        start_reading_session,
+        material_id,
+        "Unable to start reading session.",
+        success_code=201,
+        conflict_code=400
+    )
+
+
+@materials_bp.route(
+    "/reading/<int:session_id>/progress",
+    methods=["GET"]
+)
+@login_required
+def reading_progress(session_id):
+
+    session = get_reading_session(session_id)
+
+    return reading_session_response(session)
+
+
+@materials_bp.route(
+    "/reading/<int:session_id>/pause",
+    methods=["POST"]
+)
+@login_required
+def pause_reading(session_id):
+
+    return _reading_action(
+        pause_reading_session,
+        session_id,
+        "Unable to pause reading."
+    )
+
+
+@materials_bp.route(
+    "/reading/<int:session_id>/resume",
+    methods=["POST"]
+)
+@login_required
+def resume_reading(session_id):
+
+    return _reading_action(
+        resume_reading_session,
+        session_id,
+        "Unable to resume reading."
+    )
+
+
+@materials_bp.route(
+    "/reading/<int:session_id>/complete",
+    methods=["POST"]
+)
+@login_required
+def complete_reading(session_id):
+
+    return _reading_action(
+        complete_reading_session,
+        session_id,
+        "Unable to complete reading."
+    )
+
+
+@materials_bp.route(
+    "/reading/<int:session_id>/abandon",
+    methods=["POST"]
+)
+@login_required
+def abandon_reading(session_id):
+
+    return _reading_action(
+        abandon_reading_session,
+        session_id,
+        "Unable to close reading session."
+    )
+
+
+@materials_bp.route(
+    "/reading/statistics",
+    methods=["GET"]
+)
+@login_required
+def reading_statistics():
+
+    response = jsonify({
+        "success": True,
+        "statistics": get_reading_statistics()
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+

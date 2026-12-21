@@ -15,3 +15,4 @@ from app.models.quiz_question import QuizQuestion
 from app.models.quiz_attempt import QuizAttempt
 
 from app.models.quiz_answer import QuizAnswer
+from app.models.reading_session import ReadingSession

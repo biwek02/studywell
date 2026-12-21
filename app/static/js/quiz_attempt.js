@@ -413,7 +413,326 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
     });
+        // =====================================================
+    // QUIZ SUBMISSION
+    // =====================================================
 
+    const submitButton = document.getElementById(
+        "submit-quiz"
+    );
+
+    const submitStatus = document.getElementById(
+        "quiz-submit-status"
+    );
+
+    const submitUrl = quiz.dataset.submitUrl;
+
+
+    function setSubmissionStatus(message, type = "") {
+
+        submitStatus.textContent = message;
+
+        submitStatus.className = "answer-save-status";
+
+        if (type) {
+
+            submitStatus.classList.add(type);
+
+        }
+
+    }
+
+
+    function lockQuiz(locked) {
+
+        answers.forEach(answer => {
+
+            answer.disabled = locked;
+
+        });
+
+        submitButton.disabled = locked;
+
+        retryButton.disabled = locked;
+
+        saveExit.setAttribute(
+            "aria-disabled",
+            String(locked)
+        );
+
+        saveExit.style.pointerEvents = locked
+            ? "none"
+            : "";
+
+        document.querySelectorAll(
+            ".quiz-attempt-footer form button"
+        ).forEach(button => {
+
+            button.disabled = locked;
+
+        });
+
+    }
+
+
+    function countUnansweredQuestions() {
+
+        return questions.filter(
+
+            question => !getQuestionAnswer(question)
+
+        ).length;
+
+    }
+
+
+    async function submitQuiz() {
+
+        if (exiting) return;
+
+        const unanswered = countUnansweredQuestions();
+
+        const confirmation = unanswered > 0
+
+            ? `You have ${unanswered} unanswered question(s). ` +
+
+              "Unanswered questions receive zero points. " +
+
+              "Submit anyway?"
+
+            : "Submit your quiz? You cannot change your " +
+
+              "answers after submission.";
+
+        if (!window.confirm(confirmation)) {
+
+            return;
+
+        }
+
+        exiting = true;
+
+        lockQuiz(true);
+
+        submitButton.textContent = "Submitting...";
+
+        try {
+
+            // Capture any answer changes not yet queued.
+
+            questions.forEach(question => {
+
+                const questionId = question.dataset.questionId;
+
+                const answer = getQuestionAnswer(question);
+
+                if (
+
+                    savedAnswers.get(questionId) !== answer ||
+
+                    pendingAnswers.has(questionId)
+
+                ) {
+
+                    pendingAnswers.set(questionId, answer);
+
+                }
+
+            });
+
+
+            // Save all pending answers.
+
+            setSubmissionStatus(
+
+                "Saving your remaining answers...",
+
+                "saving"
+
+            );
+
+            const saved = await flushAnswers();
+
+            if (!saved || pendingAnswers.size > 0) {
+
+                throw new Error(
+
+                    "Some answers could not be saved. " +
+
+                    "Please retry."
+
+                );
+
+            }
+
+
+            // Submit answers to Flask for grading.
+
+            setSubmissionStatus(
+
+                "Evaluating your answers...",
+
+                "saving"
+
+            );
+
+            const response = await fetch(
+
+                submitUrl,
+
+                {
+
+                    method: "POST",
+
+                    credentials: "same-origin",
+
+                    headers: {
+
+                        "Content-Type": "application/json",
+
+                        "Accept": "application/json",
+
+                        "X-CSRFToken": csrfToken
+
+                    },
+
+                    body: JSON.stringify({})
+
+                }
+
+            );
+
+            const result = await response.json()
+                .catch(() => null);
+
+            if (
+
+                !response.ok ||
+
+                !result ||
+
+                !result.success
+
+            ) {
+
+                throw new Error(
+
+                    result?.message ||
+
+                    result?.error ||
+
+                    `Quiz submission failed (${response.status}).`
+
+                );
+
+            }
+
+
+            if (!result.redirect_url) {
+
+                throw new Error(
+
+                    "Quiz submitted, but the results " +
+
+                    "page could not be opened."
+
+                );
+
+            }
+
+
+            const destination = new URL(
+                result.redirect_url,
+                window.location.origin
+            );
+
+            if (destination.origin !== window.location.origin) {
+
+                throw new Error(
+                    "Invalid quiz results URL."
+                );
+
+            }
+
+
+            // Stop camera after successful submission.
+
+            document.dispatchEvent(
+
+                new Event("studywell:session-ended")
+
+            );
+
+
+            setSubmissionStatus(
+
+                "Quiz graded successfully!",
+
+                "saved"
+
+            );
+
+            submitButton.textContent = "Completed";
+
+
+            // Open results page.
+
+            window.location.assign(
+
+                destination.href
+
+            );
+
+        } catch (error) {
+
+            console.error(
+
+                "Quiz submission error:",
+
+                error
+
+            );
+
+            setSubmissionStatus(
+
+                error.message,
+
+                "error"
+
+            );
+
+            exiting = false;
+
+            lockQuiz(false);
+
+            submitButton.textContent = "Submit Quiz";
+
+        }
+
+    }
+
+
+    // Connect the Submit Quiz button.
+
+    if (submitButton && submitStatus && submitUrl) {
+
+        submitButton.addEventListener(
+
+            "click",
+
+            submitQuiz
+
+        );
+
+    } else {
+
+        console.error(
+
+            "Quiz submission configuration is missing."
+
+        );
+
+    }
 
     // Warn before closing with unsaved answers
 
