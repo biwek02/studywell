@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+
 {% block title %}
     {{ material.title }} | StudyAI
 {% endblock %}
@@ -10,10 +11,17 @@
     {{ super() }}
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/materials.css') }}">
+          href="{{ url_for(
+              'static',
+              filename='css/materials.css',
+              v='reading-rewards-2'
+          ) }}">
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/focus_camera.css') }}">
+          href="{{ url_for(
+              'static',
+              filename='css/focus_camera.css'
+          ) }}">
 
     <style>
 
@@ -72,10 +80,106 @@
             display: none !important;
         }
 
+
+        /* Reading Completion Interface */
+
+        .reading-completion-card {
+            max-width: 760px;
+            margin: 30px auto;
+            padding: 32px;
+            text-align: center;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+        }
+
+        .reading-success-icon {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: #dcfce7;
+            color: #15803d;
+            font-size: 40px;
+        }
+
+        .reading-completed-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .reading-completed-stat {
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+        }
+
+        .reading-completed-stat h2 {
+            color: #15803d;
+        }
+
+        .reading-completion-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 420px;
+            margin: 25px auto;
+        }
+
+        .reading-completion-actions .btn {
+            padding: 14px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .reading-reward-result {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+        }
+
+        .reading-reward-button {
+            background: #15803d;
+            color: #ffffff;
+        }
+
+        .reading-reward-button:hover {
+            background: #166534;
+            color: #ffffff;
+        }
+
+        #reading-reward-status {
+            margin: 0;
+            font-weight: 600;
+        }
+
+
+        /* Responsive Layout */
+
         @media (max-width: 768px) {
 
             .reading-study-layout {
                 grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .reading-completed-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .reading-completion-card {
+                padding: 20px;
             }
 
         }
@@ -221,9 +325,18 @@
                 <div class="card reading-timer-card"
                      id="reading-timer"
                      data-csrf-token="{{ csrf_token() }}"
-                     data-start-url="{{ url_for('materials.start_reading', material_id=material.id) }}"
-                     data-progress-url="{{ url_for('materials.reading_progress', session_id=0) }}"
-                     data-reading-minutes="{{ [material.reading_minutes or 1, 1] | max }}">
+                     data-start-url="{{ url_for(
+                         'materials.start_reading',
+                         material_id=material.id
+                     ) }}"
+                     data-progress-url="{{ url_for(
+                         'materials.reading_progress',
+                         session_id=0
+                     ) }}"
+                     data-reading-minutes="{{ [
+                         material.reading_minutes or 1,
+                         1
+                     ] | max }}">
 
                     <h2>Reading Timer</h2>
 
@@ -237,6 +350,9 @@
 
                     </p>
 
+
+                    <!-- Countdown Display -->
+
                     <div id="reading-time-display"
                          class="reading-timer-display">
 
@@ -245,6 +361,9 @@
                         ) }}
 
                     </div>
+
+
+                    <!-- Reading Session Status -->
 
                     <div id="reading-timer-status"
                          class="reading-timer-status"
@@ -290,7 +409,7 @@
                     </div>
 
 
-                    <!-- Reading Timer Information -->
+                    <!-- Reading Information -->
 
                     <p class="reading-timer-help">
 
@@ -300,7 +419,7 @@
                     </p>
 
 
-                    <!-- Backend Synchronization Messages -->
+                    <!-- Synchronization Status -->
 
                     <p id="reading-api-message"
                        class="reading-timer-help"
@@ -385,6 +504,7 @@
 
             <div class="reading-completion-actions">
 
+
                 <!-- Option 1: Practice Quiz -->
 
                 {% if material.ready_for_quiz %}
@@ -401,21 +521,30 @@
 
                 <!-- Option 2: Reading Reward -->
 
-                <p id="reading-reward-status"
-                   class="reading-timer-help"
-                   role="status">
+                <div class="reading-reward-result">
 
-                </p>
+                    <p id="reading-reward-status"
+                       class="reading-timer-help"
+                       role="status"
+                       aria-live="polite">
 
-                <a href="{{ url_for('rewards.index') }}"
-                   data-reward-url="{{ url_for('rewards.reading_rewards', session_id=0) }}"
-                   id="reading-reward-link"
-                   class="btn reading-reward-button"
-                   hidden>
+                        Checking reward eligibility...
 
-                    Claim Study Reward
+                    </p>
 
-                </a>
+                    <a href="{{ url_for('rewards.index') }}"
+                       data-reward-url="{{ url_for(
+                           'rewards.reading_rewards',
+                           session_id=0
+                       ) }}"
+                       id="reading-reward-link"
+                       class="btn reading-reward-button">
+
+                        View Study Reward
+
+                    </a>
+
+                </div>
 
 
                 <!-- Option 3: Exit Reading -->
@@ -434,8 +563,8 @@
 
             <p class="subtitle">
 
-                Practice quizzes are optional and
-                do not determine reward eligibility.
+                Practice quizzes are optional and do not
+                determine reward eligibility.
 
             </p>
 
@@ -450,15 +579,25 @@
 
     {{ super() }}
 
-    <script src="{{ url_for('static', filename='js/material_reader.js') }}"
+    <script src="{{ url_for(
+                   'static',
+                   filename='js/material_reader.js'
+               ) }}"
             defer>
     </script>
 
-    <script src="{{ url_for('static', filename='js/reading_timer.js') }}"
+    <script src="{{ url_for(
+                   'static',
+                   filename='js/reading_timer.js',
+                   v='reading-rewards-2'
+               ) }}"
             defer>
     </script>
 
-    <script src="{{ url_for('static', filename='js/focus_camera.js') }}"
+    <script src="{{ url_for(
+                   'static',
+                   filename='js/focus_camera.js'
+               ) }}"
             defer>
     </script>
 

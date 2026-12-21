@@ -1,10 +1,15 @@
 from decimal import Decimal, ROUND_HALF_UP
+
 import math
 
 from app.ai_engine.quiz_evaluator import (
     evaluate_answer
 )
 
+
+# ============================================================
+# VALIDATE PASSING SCORE
+# ============================================================
 
 def validate_passing_score(passing_score):
 
@@ -36,6 +41,10 @@ def validate_passing_score(passing_score):
     return passing_score
 
 
+# ============================================================
+# CLASSIFY PERFORMANCE
+# ============================================================
+
 def classify_performance(score):
 
     if score >= 90:
@@ -59,56 +68,77 @@ def classify_performance(score):
         return "needs_revision"
 
 
+# ============================================================
+# PERFORMANCE MESSAGE
+# ============================================================
+
 def get_performance_message(performance):
 
     messages = {
 
         "excellent": (
+
             "Excellent work! You demonstrated a strong "
             "understanding of this topic."
+
         ),
 
         "very_good": (
+
             "Very good work! Review the remaining "
             "incorrect answers."
+
         ),
 
         "good": (
+
             "Good progress! Continue practicing "
             "to strengthen your understanding."
+
         ),
 
         "needs_improvement": (
+
             "Keep practicing. Review the concepts "
             "that caused difficulty."
+
         ),
 
         "needs_revision": (
+
             "Additional revision is recommended "
             "before attempting another quiz."
+
         )
 
     }
 
     return messages.get(
+
         performance,
+
         "Keep practicing."
+
     )
 
 
+# ============================================================
+# EVALUATE COMPLETE QUIZ
+# ============================================================
+
 def evaluate_quiz(
-
     questions,
-
     passing_score=70
-
 ):
 
     passing_score = validate_passing_score(
         passing_score
     )
 
-    if not isinstance(questions, (list, tuple)):
+    if not isinstance(
+        questions,
+        (list, tuple)
+    ):
 
         raise ValueError(
             "Questions must be provided as a list."
@@ -136,11 +166,17 @@ def evaluate_quiz(
 
     processed_ids = set()
 
-    # Evaluate every question.
+
+    # ========================================================
+    # EVALUATE INDIVIDUAL QUESTIONS
+    # ========================================================
 
     for index, question in enumerate(
+
         questions,
+
         start=1
+
     ):
 
         if not isinstance(question, dict):
@@ -150,8 +186,11 @@ def evaluate_quiz(
             )
 
         question_id = question.get(
+
             "id",
+
             index
+
         )
 
         if question_id in processed_ids:
@@ -160,7 +199,12 @@ def evaluate_quiz(
                 "Duplicate question ID detected."
             )
 
-        processed_ids.add(question_id)
+        processed_ids.add(
+            question_id
+        )
+
+
+        # Evaluate the student's answer.
 
         evaluation = evaluate_answer(
 
@@ -196,13 +240,23 @@ def evaluate_quiz(
 
         )
 
+
+        # Calculate available and earned points.
+
         total_points += Decimal(
+
             str(evaluation["max_points"])
+
         )
 
         earned_points += Decimal(
+
             str(evaluation["earned_points"])
+
         )
+
+
+        # Calculate answer statistics.
 
         if not evaluation["is_answered"]:
 
@@ -216,31 +270,93 @@ def evaluate_quiz(
 
             incorrect_count += 1
 
+
+        # ====================================================
+        # COMPLETE QUESTION RESULT DATA
+        # ====================================================
+
         evaluation["question_id"] = question_id
 
+
+        # Preserve the question type required by
+        # quiz_submission_service.py.
+
+        evaluation.setdefault(
+
+            "question_type",
+
+            question.get("question_type")
+
+        )
+
+
         evaluation["question_number"] = question.get(
+
             "question_number",
+
             index
+
         )
 
         evaluation["question_text"] = question.get(
+
             "question_text",
+
             ""
+
         )
 
         evaluation["concept"] = question.get(
+
             "concept",
+
             ""
+
         )
 
         question_results.append(
             evaluation
         )
 
-    # Calculate percentage score.
+
+    # ========================================================
+    # VALIDATE TOTAL POINTS
+    # ========================================================
+
+    if not total_points.is_finite() or total_points <= 0:
+
+        raise ValueError(
+
+            "Quiz must contain a positive, finite "
+            "number of available points."
+
+        )
+
+    if (
+
+        not earned_points.is_finite()
+
+        or earned_points < 0
+
+        or earned_points > total_points
+
+    ):
+
+        raise ValueError(
+
+            "Invalid earned points calculated."
+
+        )
+
+
+    # ========================================================
+    # CALCULATE PERCENTAGE SCORE
+    # ========================================================
 
     raw_score = (
+
         earned_points / total_points
+
     ) * Decimal("100")
 
     rounded_score = raw_score.quantize(
@@ -251,15 +367,25 @@ def evaluate_quiz(
 
     )
 
-    score = float(rounded_score)
-
-    # Calculate passing status.
-
-    passed = rounded_score >= Decimal(
-        str(passing_score)
+    score = float(
+        rounded_score
     )
 
-    # Classify academic performance.
+
+    # ========================================================
+    # CALCULATE PASSING STATUS
+    # ========================================================
+
+    passed = rounded_score >= Decimal(
+
+        str(passing_score)
+
+    )
+
+
+    # ========================================================
+    # CLASSIFY ACADEMIC PERFORMANCE
+    # ========================================================
 
     performance = classify_performance(
         score
@@ -267,7 +393,9 @@ def evaluate_quiz(
 
     answered_count = (
 
-        correct_count + incorrect_count
+        correct_count +
+
+        incorrect_count
 
     )
 
@@ -278,6 +406,11 @@ def evaluate_quiz(
         2
 
     )
+
+
+    # ========================================================
+    # RETURN COMPLETE QUIZ RESULTS
+    # ========================================================
 
     return {
 
@@ -304,7 +437,9 @@ def evaluate_quiz(
         "performance": performance,
 
         "performance_message": get_performance_message(
+
             performance
+
         ),
 
         "completion_percentage": completion_percentage,

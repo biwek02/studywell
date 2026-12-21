@@ -80,8 +80,9 @@ def submit_quiz_attempt(attempt_id):
                 "Archived quizzes cannot be submitted."
             )
 
-        # Claim this attempt for completion.
-        # The update remains uncommitted until grading succeeds.
+        # Acquire a write lock without prematurely completing the attempt.
+        # The completed-attempt constraint requires grading results.
+        # Keep the status active until all final results are ready.
 
         updated = owned_query(QuizAttempt).filter_by(
 
@@ -91,9 +92,9 @@ def submit_quiz_attempt(attempt_id):
 
         ).update(
 
-            {"status": "completed"},
+            {"status": "in_progress"},
 
-            synchronize_session="fetch"
+            synchronize_session=False
 
         )
 
@@ -110,6 +111,8 @@ def submit_quiz_attempt(attempt_id):
             raise ValueError(
                 "This quiz attempt is no longer active."
             )
+
+        db.session.refresh(attempt)
 
         # Retrieve questions from the server.
 
@@ -347,6 +350,8 @@ def submit_quiz_attempt(attempt_id):
         db.session.rollback()
 
         raise
+
+
 def get_quiz_results(attempt_id):
 
     attempt = owned_query(QuizAttempt).filter_by(id=attempt_id).first()

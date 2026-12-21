@@ -21,9 +21,24 @@ document.addEventListener("DOMContentLoaded", () => {
         "completed-reading-time"
     );
 
+    const rewardStatus = document.getElementById(
+        "reading-reward-status"
+    );
+
+    const rewardLink = document.getElementById(
+        "reading-reward-link"
+    );
+
+    const message = document.getElementById(
+        "reading-api-message"
+    );
+
     const progressTrack = document.querySelector(
         ".reader-progress-track"
     );
+
+
+    // Validate required elements.
 
     if (
         !display ||
@@ -33,37 +48,63 @@ document.addEventListener("DOMContentLoaded", () => {
         !finishButton ||
         !reader ||
         !completionPanel ||
-        !completedTime
+        !completedTime ||
+        !rewardStatus ||
+        !rewardLink ||
+        !message
     ) {
-        console.error("Reading interface is incomplete.");
-        return;
-    }
 
-    const minutes = Number(panel.dataset.readingMinutes);
-
-    if (!Number.isFinite(minutes) || minutes <= 0) {
-
-        status.textContent = "Invalid reading duration";
-
-        pauseButton.disabled = true;
-        resumeButton.disabled = true;
-        finishButton.disabled = true;
+        console.error(
+            "Reading interface is incomplete."
+        );
 
         return;
 
     }
 
-    const totalMilliseconds = Math.ceil(minutes * 60 * 1000);
 
-    let remainingMilliseconds = totalMilliseconds;
+    // API configuration.
 
-    let deadline = 0;
+    const csrfToken = panel.dataset.csrfToken;
 
-    let interval = null;
+    const startUrl = panel.dataset.startUrl;
 
-    let running = false;
+    const progressUrl = panel.dataset.progressUrl;
+
+    if (
+        !csrfToken ||
+        !startUrl ||
+        !progressUrl
+    ) {
+
+        message.textContent = (
+
+            "Reading API configuration is missing."
+
+        );
+
+        return;
+
+    }
+
+
+    // Reading session state.
+
+    let sessionId = null;
+
+    let state = null;
+
+    let synchronizedAt = performance.now();
+
+    let pollingInterval = null;
+
+    let displayInterval = null;
+
+    let busy = false;
 
     let completed = false;
+
+    let leaving = false;
 
 
     // =====================================================
@@ -72,44 +113,164 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function formatTime(seconds) {
 
-        const mins = Math.floor(seconds / 60);
+        seconds = Math.max(
+            0,
+            Math.ceil(seconds)
+        );
 
-        const secs = seconds % 60;
+        const minutes = Math.floor(
+            seconds / 60
+        );
+
+        const remainder = seconds % 60;
 
         return (
-            String(mins).padStart(2, "0") +
+
+            String(minutes).padStart(2, "0") +
+
             ":" +
-            String(secs).padStart(2, "0")
+
+            String(remainder).padStart(2, "0")
+
         );
 
     }
 
 
     // =====================================================
-    // RENDER TIMER
+    // BUILD SESSION API URL
     // =====================================================
 
-    function render() {
+    function sessionUrl(action) {
 
-        display.textContent = formatTime(
-            Math.ceil(remainingMilliseconds / 1000)
+        if (!sessionId) {
+
+            throw new Error(
+                "Reading session has not started."
+            );
+
+        }
+
+        if (!/\/0\/progress$/.test(progressUrl)) {
+
+            throw new Error(
+                "Invalid reading progress URL."
+            );
+
+        }
+
+        return progressUrl.replace(
+
+            /\/0\/progress$/,
+
+            `/${sessionId}/${action}`
+
         );
 
-        pauseButton.hidden = !running || completed;
+    }
 
-        resumeButton.hidden = running || completed;
 
-        finishButton.disabled = completed;
+    // =====================================================
+    // SERVER REQUEST
+    // =====================================================
 
-        const currentStatus = completed
-            ? "Completed"
-            : running
-                ? "In Progress"
-                : "Paused";
+    async function request(url, method = "GET") {
 
-        if (status.textContent !== currentStatus) {
+        const options = {
 
-            status.textContent = currentStatus;
+            method: method,
+
+            credentials: "same-origin",
+
+            cache: "no-store",
+
+            headers: {
+
+                "Accept": "application/json"
+
+            }
+
+        };
+
+        if (method === "POST") {
+
+            options.headers["Content-Type"] =
+                "application/json";
+
+            options.headers["X-CSRFToken"] =
+                csrfToken;
+
+            options.body = JSON.stringify({});
+
+        }
+
+        const response = await fetch(
+
+            url,
+
+            options
+
+        );
+
+        const result = await response.json().catch(
+
+            () => null
+
+        );
+
+        if (
+
+            !response.ok ||
+
+            !result ||
+
+            !result.success ||
+
+            !result.progress
+
+        ) {
+
+            throw new Error(
+
+                result?.error ||
+
+                `Reading request failed (${response.status}).`
+
+            );
+
+        }
+
+        return result.progress;
+
+    }
+
+
+    // =====================================================
+    // DISPLAY STATUS MESSAGE
+    // =====================================================
+
+    function showMessage(text, error = false) {
+
+        message.textContent = text;
+
+        message.style.color = error
+
+            ? "#dc2626"
+
+            : "#64748b";
+
+    }
+
+
+    // =====================================================
+    // SESSION STATUS
+    // =====================================================
+
+    function setSessionStatus(text) {
+
+        if (status.textContent.trim() !== text) {
+
+            status.textContent = text;
 
         }
 
@@ -117,73 +278,158 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // STOP COUNTDOWN
+    // CALCULATE DISPLAY REMAINING TIME
     // =====================================================
 
-    function stopInterval() {
+    function getDisplayRemaining() {
 
-        if (interval !== null) {
+        if (!state) return null;
 
-            clearInterval(interval);
+        let remaining = state.remaining_seconds;
 
-            interval = null;
+        if (state.status === "in_progress") {
+
+            remaining -= (
+
+                performance.now() - synchronizedAt
+
+            ) / 1000;
 
         }
 
-    }
+        return Math.max(
 
-
-    // =====================================================
-    // CALCULATE REMAINING TIME
-    // =====================================================
-
-    function refreshRemainingTime() {
-
-        if (!running) return;
-
-        remainingMilliseconds = Math.max(
             0,
-            deadline - performance.now()
+
+            remaining
+
         );
 
     }
 
 
     // =====================================================
-    // COMPLETE READING SESSION
+    // UPDATE TIMER DISPLAY
     // =====================================================
 
-    function finishReading() {
+    function renderTimer() {
+
+        const remaining = getDisplayRemaining();
+
+        if (remaining !== null) {
+
+            display.textContent = formatTime(
+
+                remaining
+
+            );
+
+        }
+
+    }
+
+
+    // =====================================================
+    // UPDATE BUTTONS
+    // =====================================================
+
+    function updateButtons() {
+
+        const active = state?.status === "in_progress";
+
+        const paused = state?.status === "paused";
+
+        pauseButton.hidden = !active || completed;
+
+        resumeButton.hidden = completed || (
+
+            sessionId !== null && !paused
+
+        );
+
+        resumeButton.textContent = sessionId
+
+            ? "Resume"
+
+            : "Retry Start";
+
+        pauseButton.disabled = busy || completed;
+
+        resumeButton.disabled = busy || completed;
+
+        finishButton.disabled = (
+
+            busy ||
+
+            completed ||
+
+            (!active && !paused)
+
+        );
+
+    }
+
+
+    // =====================================================
+    // STOP TIMER AND POLLING
+    // =====================================================
+
+    function stopIntervals() {
+
+        if (pollingInterval !== null) {
+
+            clearInterval(pollingInterval);
+
+            pollingInterval = null;
+
+        }
+
+        if (displayInterval !== null) {
+
+            clearInterval(displayInterval);
+
+            displayInterval = null;
+
+        }
+
+    }
+
+
+    // =====================================================
+    // READING COMPLETION AND REWARD DISPLAY
+    // =====================================================
+
+    function showCompletion(progress) {
 
         if (completed) return;
 
-        refreshRemainingTime();
-
-        stopInterval();
-
-        running = false;
-
         completed = true;
 
-        const studiedSeconds = Math.floor(
-            (totalMilliseconds - remainingMilliseconds) / 1000
-        );
+        stopIntervals();
 
-        render();
+        setSessionStatus("Completed");
+
+        updateButtons();
 
 
-        // Stop the camera.
+        // Stop camera.
 
         document.dispatchEvent(
+
             new Event("studywell:session-ended")
+
         );
 
 
-        // Leave full-screen reading mode.
+        // Exit full-screen reading mode.
 
-        reader.classList.remove("focus-reading");
+        reader.classList.remove(
+            "focus-reading"
+        );
 
-        document.body.classList.remove("reader-open");
+        document.body.classList.remove(
+            "reader-open"
+        );
 
 
         // Hide reading interface.
@@ -199,14 +445,139 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
 
-        // Display completed reading time.
+        // Display actual server-recorded reading time.
 
         completedTime.textContent = formatTime(
-            studiedSeconds
+
+            progress.studied_seconds
+
         );
 
 
-        // Show completion interface.
+        // Connect reward button to completed session.
+
+        const rewardUrl = rewardLink.dataset.rewardUrl;
+
+        const rewardConfigured = Boolean(
+
+            rewardUrl &&
+
+            /\/0$/.test(rewardUrl) &&
+
+            progress.session_id
+
+        );
+
+        if (rewardConfigured) {
+
+            rewardLink.href = rewardUrl.replace(
+
+                /\/0$/,
+
+                `/${progress.session_id}`
+
+            );
+
+        } else {
+
+            console.error(
+
+                "Reading reward URL is missing or invalid."
+
+            );
+
+        }
+
+
+        // Always show the reward option.
+
+        rewardLink.hidden = false;
+
+        rewardLink.style.display = "";
+
+
+        // Reward already claimed.
+
+        if (progress.reward_claimed) {
+
+            rewardStatus.textContent = (
+
+                "You have already claimed your reward " +
+
+                "for this reading session."
+
+            );
+
+            rewardStatus.style.color = "#64748b";
+
+            rewardLink.textContent = "View Reward Status";
+
+        }
+
+
+        // Reward available.
+
+        else if (progress.reward_available) {
+
+            rewardStatus.textContent = (
+
+                "Reward Unlocked! You completed " +
+
+                "your required study time."
+
+            );
+
+            rewardStatus.style.color = "#15803d";
+
+            rewardLink.textContent = rewardConfigured
+
+                ? "Claim Study Reward"
+
+                : "View Study Rewards";
+
+        }
+
+
+        // Reward locked.
+
+        else {
+
+            const remaining = Math.max(
+
+                0,
+
+                progress.target_seconds -
+                progress.studied_seconds
+
+            );
+
+            rewardStatus.textContent = remaining > 0
+
+                ? "Reward Locked. Required time remaining: " +
+
+                  formatTime(remaining)
+
+                : "Reward unavailable. Check your reward status.";
+
+            rewardStatus.style.color = "#b45309";
+
+            rewardLink.textContent = "View Reward Status";
+
+        }
+
+
+        // Print server response for debugging.
+
+        console.log(
+
+            "Reading completion:",
+
+            progress
+
+        );
+
+
+        // Display completion interface.
 
         completionPanel.hidden = false;
 
@@ -219,148 +590,425 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         completionPanel.focus({
+
             preventScroll: true
+
         });
 
     }
 
 
     // =====================================================
-    // COUNTDOWN
+    // APPLY SERVER PROGRESS
     // =====================================================
 
-    function updateCountdown() {
+    function applyProgress(progress) {
 
-        if (!running || completed) return;
+        sessionId = progress.session_id;
 
-        refreshRemainingTime();
+        state = progress;
 
-        if (remainingMilliseconds <= 0) {
+        synchronizedAt = performance.now();
 
-            finishReading();
+        renderTimer();
+
+        if (progress.status === "completed") {
+
+            showCompletion(progress);
 
             return;
 
         }
 
-        render();
+        if (progress.status === "abandoned") {
+
+            stopIntervals();
+
+            setSessionStatus("Abandoned");
+
+            showMessage(
+
+                "This reading session has ended. " +
+
+                "Reload to start again.",
+
+                true
+
+            );
+
+        } else if (progress.status === "paused") {
+
+            setSessionStatus("Paused");
+
+        } else if (progress.status === "in_progress") {
+
+            setSessionStatus("In Progress");
+
+        } else {
+
+            setSessionStatus("Unavailable");
+
+        }
+
+        updateButtons();
 
     }
 
 
     // =====================================================
-    // START OR RESUME
+    // PERFORM READING ACTION
     // =====================================================
 
-    function startReading() {
+    async function performAction(action) {
 
-        if (completed || running) return;
+        if (
 
-        deadline = performance.now() + remainingMilliseconds;
+            busy ||
 
-        running = true;
+            completed ||
 
-        render();
+            leaving
 
-        interval = setInterval(
-            updateCountdown,
-            250
-        );
-
-    }
-
-
-    // =====================================================
-    // PAUSE READING
-    // =====================================================
-
-    function pauseReading() {
-
-        if (!running || completed) return;
-
-        refreshRemainingTime();
-
-        if (remainingMilliseconds <= 0) {
-
-            finishReading();
+        ) {
 
             return;
 
         }
 
-        running = false;
+        if (
 
-        stopInterval();
+            action !== "start" && !sessionId
 
-        render();
+        ) {
 
-    }
-
-
-    // =====================================================
-    // CONTROLS
-    // =====================================================
-
-    pauseButton.addEventListener(
-        "click",
-        pauseReading
-    );
-
-    resumeButton.addEventListener(
-        "click",
-        startReading
-    );
-
-    finishButton.addEventListener(
-        "click",
-        finishReading
-    );
-
-
-    document.addEventListener(
-        "visibilitychange",
-        () => {
-
-            if (!document.hidden) {
-
-                updateCountdown();
-
-            }
+            return;
 
         }
-    );
 
+        busy = true;
 
-    window.addEventListener(
-        "pagehide",
-        stopInterval
-    );
+        updateButtons();
 
-    window.addEventListener(
-        "pageshow",
-        event => {
+        let shouldComplete = false;
 
-            if (event.persisted && running && !completed) {
+        try {
 
-                updateCountdown();
+            let progress;
 
-                if (!completed && interval === null) {
+            if (action === "start") {
 
-                    interval = setInterval(
-                        updateCountdown,
-                        250
+                setSessionStatus("Starting");
+
+                showMessage(
+
+                    "Starting reading session..."
+
+                );
+
+                progress = await request(
+
+                    startUrl,
+
+                    "POST"
+
+                );
+
+            } else if (action === "progress") {
+
+                progress = await request(
+
+                    sessionUrl("progress")
+
+                );
+
+            } else {
+
+                if (action === "complete") {
+
+                    showMessage(
+
+                        "Saving reading progress..."
+
                     );
 
                 }
 
+                progress = await request(
+
+                    sessionUrl(action),
+
+                    "POST"
+
+                );
+
+            }
+
+            if (leaving) return;
+
+            applyProgress(progress);
+
+            if (
+
+                !completed &&
+
+                progress.status !== "abandoned"
+
+            ) {
+
+                showMessage(
+
+                    "Reading progress synchronized."
+
+                );
+
+            }
+
+
+            // Automatically complete only after the server
+            // confirms the required study duration.
+
+            shouldComplete = (
+
+                !completed &&
+
+                progress.status === "in_progress" &&
+
+                progress.remaining_seconds <= 0
+
+            );
+
+        } catch (error) {
+
+            console.error(
+
+                "Reading session error:",
+
+                error
+
+            );
+
+            showMessage(
+
+                error.message,
+
+                true
+
+            );
+
+            if (!sessionId) {
+
+                setSessionStatus("Unable to Start");
+
+            }
+
+        } finally {
+
+            busy = false;
+
+            updateButtons();
+
+        }
+
+        if (shouldComplete) {
+
+            await performAction("complete");
+
+        }
+
+    }
+
+
+    // =====================================================
+    // AUTOMATIC SYNCHRONIZATION
+    // =====================================================
+
+    function startIntervals() {
+
+        if (completed || leaving) return;
+
+        if (pollingInterval === null) {
+
+            pollingInterval = setInterval(() => {
+
+                if (sessionId && !completed) {
+
+                    performAction("progress");
+
+                }
+
+            }, 2000);
+
+        }
+
+        if (displayInterval === null) {
+
+            displayInterval = setInterval(
+
+                renderTimer,
+
+                250
+
+            );
+
+        }
+
+    }
+
+
+    // =====================================================
+    // BUTTON CONTROLS
+    // =====================================================
+
+    pauseButton.addEventListener("click", () => {
+
+        performAction("pause");
+
+    });
+
+
+    resumeButton.addEventListener("click", () => {
+
+        if (!sessionId) {
+
+            performAction("start");
+
+        } else {
+
+            performAction("resume");
+
+        }
+
+    });
+
+
+    finishButton.addEventListener("click", () => {
+
+        performAction("complete");
+
+    });
+
+
+    // =====================================================
+    // SYNCHRONIZE WHEN RETURNING TO TAB
+    // =====================================================
+
+    document.addEventListener("visibilitychange", () => {
+
+        if (
+
+            !document.hidden &&
+
+            sessionId &&
+
+            !completed
+
+        ) {
+
+            performAction("progress");
+
+        }
+
+    });
+
+
+    // =====================================================
+    // LEAVING THE PAGE
+    // =====================================================
+
+    window.addEventListener("pagehide", event => {
+
+        leaving = true;
+
+        stopIntervals();
+
+        if (
+
+            event.persisted ||
+
+            !sessionId ||
+
+            completed ||
+
+            busy
+
+        ) {
+
+            return;
+
+        }
+
+        if (
+
+            state?.status !== "in_progress" &&
+
+            state?.status !== "paused"
+
+        ) {
+
+            return;
+
+        }
+
+        fetch(
+
+            sessionUrl("abandon"),
+
+            {
+
+                method: "POST",
+
+                credentials: "same-origin",
+
+                keepalive: true,
+
+                headers: {
+
+                    "Content-Type": "application/json",
+
+                    "X-CSRFToken": csrfToken
+
+                },
+
+                body: JSON.stringify({})
+
+            }
+
+        ).catch(() => {});
+
+    });
+
+
+    // =====================================================
+    // RESTORE PAGE FROM BROWSER CACHE
+    // =====================================================
+
+    window.addEventListener("pageshow", event => {
+
+        if (event.persisted && !completed) {
+
+            leaving = false;
+
+            startIntervals();
+
+            if (sessionId) {
+
+                performAction("progress");
+
             }
 
         }
-    );
+
+    });
 
 
-    // Automatically start reading.
+    // =====================================================
+    // AUTOMATIC START
+    // =====================================================
 
-    startReading();
+    updateButtons();
+
+    startIntervals();
+
+    performAction("start");
 
 });
