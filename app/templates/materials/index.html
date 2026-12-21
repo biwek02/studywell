@@ -1,0 +1,893 @@
+{% extends "base.html" %}
+
+{% block title %}Study Materials | StudyAI{% endblock %}
+
+{% block styles %}
+
+{{ super() }}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/materials.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="materials-page">
+
+    <!-- PAGE HEADER -->
+
+    <div class="materials-header">
+
+        <div>
+
+            <span class="materials-eyebrow">
+                LEARNING RESOURCES
+            </span>
+
+            <h1>Study Materials</h1>
+
+            <p>
+                Organize your resources and prepare
+                for personalized learning.
+            </p>
+
+        </div>
+
+        <button type="button"
+                class="mat-primary-btn"
+                id="add-material-btn">
+
+            + Add Material
+
+        </button>
+
+    </div>
+
+
+    <!-- STATISTICS CARDS -->
+
+    <div class="material-stat-grid">
+
+        <div class="material-stat-card">
+
+            <div class="stat-icon stat-purple">
+                📚
+            </div>
+
+            <div>
+
+                <span>Total Materials</span>
+
+                <h2>
+                    {{ statistics.total_materials }}
+                </h2>
+
+                <small>
+                    Learning resources
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <div class="material-stat-card">
+
+            <div class="stat-icon stat-red">
+                📄
+            </div>
+
+            <div>
+
+                <span>PDF Documents</span>
+
+                <h2>
+                    {{ statistics.total_pdfs }}
+                </h2>
+
+                <small>
+                    {{ statistics.total_pages }} pages
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <div class="material-stat-card">
+
+            <div class="stat-icon stat-blue">
+                ⏱
+            </div>
+
+            <div>
+
+                <span>Reading Time</span>
+
+                <h2>
+
+                    {{ statistics.total_reading_minutes // 60 }}h
+
+                    {{ statistics.total_reading_minutes % 60 }}m
+
+                </h2>
+
+                <small>
+
+                    {{ "{:,}".format(statistics.total_words) }}
+                    words
+
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <div class="material-stat-card">
+
+            <div class="stat-icon stat-green">
+                ✓
+            </div>
+
+            <div>
+
+                <span>Quiz Eligible</span>
+
+                <h2>
+
+                    {{ statistics.quiz_ready }}
+
+                </h2>
+
+                <small>
+                    Available for future quizzes
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STUDY MATERIAL UPLOAD -->
+
+    <section class="material-panel"
+             id="material-upload-panel">
+
+        <div class="material-panel-header">
+
+            <div>
+
+                <h2>Add Study Material</h2>
+
+                <p>
+                    Upload your lecture documents or
+                    enter personal study notes.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- UPLOAD TABS -->
+
+        <div class="material-tabs">
+
+            <button type="button"
+                    class="material-tab active"
+                    data-tab="pdf"
+                    aria-pressed="true">
+
+                📄 Upload PDF
+
+            </button>
+
+            <button type="button"
+                    class="material-tab"
+                    data-tab="notes"
+                    aria-pressed="false">
+
+                ✎ Manual Notes
+
+            </button>
+
+        </div>
+
+
+        <!-- PDF UPLOAD FORM -->
+
+        <form method="POST"
+              action="{{ url_for('materials.upload') }}"
+              enctype="multipart/form-data"
+              id="pdf-form"
+              class="material-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="material-form-grid">
+
+                <div class="material-field">
+
+                    <label for="pdf-course">
+                        Select Course
+                    </label>
+
+                    <select id="pdf-course"
+                            class="course-selector"
+                            data-target="pdf-topic"
+                            required>
+
+                        <option value="">
+                            Choose a course
+                        </option>
+
+                        {% for course in courses %}
+
+                        <option value="{{ course.id }}">
+
+                            {{ course.code }} —
+                            {{ course.name }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="material-field">
+
+                    <label for="pdf-topic">
+                        Learning Topic
+                    </label>
+
+                    <select name="topic_id"
+                            id="pdf-topic"
+                            required
+                            disabled>
+
+                        <option value="">
+                            Select a course first
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="material-field">
+
+                <label for="pdf-title">
+                    Material Title
+                </label>
+
+                <input type="text"
+                       name="title"
+                       id="pdf-title"
+                       maxlength="200"
+                       placeholder="Example: Binary Search Trees — Lecture 01"
+                       required>
+
+            </div>
+
+
+            <!-- DRAG AND DROP UPLOAD -->
+
+            <label class="pdf-drop-zone"
+                   id="pdf-drop-zone"
+                   for="pdf-file">
+
+                <div class="upload-symbol">
+                    ↑
+                </div>
+
+                <h3>
+                    Drag and drop your PDF here
+                </h3>
+
+                <p>
+                    or <span>browse files</span>
+                    from your computer
+                </p>
+
+                <small>
+                    PDF only · Maximum 8 MB · 100 pages
+                </small>
+
+                <input type="file"
+                       name="file"
+                       id="pdf-file"
+                       accept=".pdf,application/pdf"
+                       class="material-file-input"
+                       required>
+
+            </label>
+
+
+            <!-- SELECTED FILE -->
+
+            <div class="selected-file"
+                 id="selected-file"
+                 hidden>
+
+                <div>
+
+                    <strong id="selected-file-name">
+                    </strong>
+
+                    <small id="selected-file-size">
+                    </small>
+
+                </div>
+
+                <button type="button"
+                        id="remove-file"
+                        class="remove-file-btn">
+
+                    Remove
+
+                </button>
+
+            </div>
+
+
+            <div class="material-message"
+                 id="pdf-message"
+                 role="alert">
+            </div>
+
+
+            <div class="material-info-box">
+
+                <strong>Automatic text extraction</strong>
+
+                <p>
+                    StudyAI extracts readable text from
+                    your PDF and prepares it for future
+                    optional quizzes. Original PDF files
+                    are not permanently stored.
+                </p>
+
+            </div>
+
+
+            <div class="material-form-actions">
+
+                <button type="submit"
+                        class="mat-primary-btn"
+                        id="pdf-submit">
+
+                    Upload and Extract
+
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- MANUAL NOTES FORM -->
+
+        <form method="POST"
+              action="{{ url_for('materials.notes') }}"
+              id="notes-form"
+              class="material-form"
+              hidden>
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="material-form-grid">
+
+                <div class="material-field">
+
+                    <label for="notes-course">
+                        Select Course
+                    </label>
+
+                    <select id="notes-course"
+                            class="course-selector"
+                            data-target="notes-topic"
+                            required>
+
+                        <option value="">
+                            Choose a course
+                        </option>
+
+                        {% for course in courses %}
+
+                        <option value="{{ course.id }}">
+
+                            {{ course.code }} —
+                            {{ course.name }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="material-field">
+
+                    <label for="notes-topic">
+                        Learning Topic
+                    </label>
+
+                    <select name="topic_id"
+                            id="notes-topic"
+                            required
+                            disabled>
+
+                        <option value="">
+                            Select a course first
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="material-field">
+
+                <label for="notes-title">
+                    Note Title
+                </label>
+
+                <input type="text"
+                       name="title"
+                       id="notes-title"
+                       maxlength="200"
+                       placeholder="Example: Midterm Revision Notes"
+                       required>
+
+            </div>
+
+
+            <div class="material-field">
+
+                <label for="notes-content">
+                    Study Notes
+                </label>
+
+                <textarea name="content"
+                          id="notes-content"
+                          rows="12"
+                          minlength="20"
+                          maxlength="200000"
+                          placeholder="Enter your lecture notes, definitions, explanations or revision material..."
+                          required></textarea>
+
+            </div>
+
+
+            <!-- LIVE NOTES STATISTICS -->
+
+            <div class="live-notes-statistics">
+
+                <span id="notes-word-count">
+                    0 words
+                </span>
+
+                <span id="notes-character-count">
+                    0 characters
+                </span>
+
+                <span id="notes-reading-time">
+                    0 min reading
+                </span>
+
+            </div>
+
+
+            <div class="material-info-box">
+
+                <strong>Quiz preparation</strong>
+
+                <p>
+                    Notes containing at least 50 words
+                    can be considered for optional
+                    quiz generation.
+                </p>
+
+            </div>
+
+            <div class="material-message"
+                 id="notes-message"
+                 role="alert">
+            </div>
+
+            <div class="material-form-actions">
+
+                <button type="submit"
+                        class="mat-primary-btn"
+                        id="notes-submit">
+
+                    Save Study Notes
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- LEARNING LIBRARY -->
+
+    <section class="material-panel">
+
+        <div class="material-panel-header">
+
+            <div>
+
+                <h2>My Learning Library</h2>
+
+                <p>
+                    Access and manage your study resources.
+                </p>
+
+            </div>
+
+            <span class="library-count"
+                  id="library-count">
+
+                {{ materials | length }} materials
+
+            </span>
+
+        </div>
+
+
+        <!-- SEARCH AND FILTERS -->
+
+        <div class="material-filters">
+
+            <input type="search"
+                   id="material-search"
+                   placeholder="Search materials or topics..."
+                   aria-label="Search materials">
+
+            <form method="GET"
+                  action="{{ url_for('materials.index') }}"
+                  class="library-filter-form">
+
+                <select name="course_id"
+                        id="library-course"
+                        aria-label="Filter by course">
+
+                    <option value="">
+                        All Courses
+                    </option>
+
+                    {% for course in courses %}
+
+                    <option value="{{ course.id }}"
+                        {% if selected_course == course.id %}
+                            selected
+                        {% endif %}>
+
+                        {{ course.code }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+
+                <select name="topic_id"
+                        id="library-topic"
+                        aria-label="Filter by topic">
+
+                    <option value="">
+                        All Topics
+                    </option>
+
+                    {% for topic in topics %}
+
+                    <option value="{{ topic.id }}"
+                        {% if selected_topic == topic.id %}
+                            selected
+                        {% endif %}>
+
+                        {{ topic.title }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <button type="submit"
+                        class="mat-secondary-btn">
+
+                    Filter
+
+                </button>
+
+                <a href="{{ url_for('materials.index') }}"
+                   class="mat-secondary-btn">
+
+                    Reset
+
+                </a>
+
+            </form>
+
+        </div>
+
+
+        <!-- MATERIAL LIST -->
+
+        <div class="material-list"
+             id="material-list">
+
+            {% for material in materials %}
+
+            <article class="library-material-card"
+
+                     data-search="{{ material.title }}
+                     {{ material.topic.title }}
+                     {{ material.topic.course.code }}">
+
+                <div class="material-file-icon
+                    {% if material.material_type == 'pdf' %}
+                        pdf-icon
+                    {% else %}
+                        notes-icon
+                    {% endif %}">
+
+                    {% if material.material_type == "pdf" %}
+
+                        PDF
+
+                    {% else %}
+
+                        TXT
+
+                    {% endif %}
+
+                </div>
+
+
+                <div class="material-details">
+
+                    <h3>
+                        {{ material.title }}
+                    </h3>
+
+                    <div class="material-course-info">
+
+                        {{ material.topic.course.code }}
+
+                        ·
+
+                        {{ material.topic.title }}
+
+                    </div>
+
+                    <p class="material-preview">
+
+                        {{ material.preview }}
+
+                    </p>
+
+                    <div class="material-meta">
+
+                        <span>
+
+                            {{ "{:,}".format(material.word_count) }}
+                            words
+
+                        </span>
+
+                        <span>
+
+                            {{ material.reading_minutes }}
+                            min read
+
+                        </span>
+
+                        {% if material.material_type == "pdf" %}
+
+                        <span>
+
+                            {{ material.page_count }}
+                            pages
+
+                        </span>
+
+                        {% endif %}
+
+                        <span>
+
+                            {{ material.created_at.strftime(
+                                "%b %d, %Y"
+                            ) }}
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- QUIZ STATUS -->
+
+                    {% if material.ready_for_quiz %}
+
+                    <span class="material-badge badge-ready">
+
+                        ✓ Quiz Eligible
+
+                    </span>
+
+                    {% elif not material.quiz_enabled %}
+
+                    <span class="material-badge badge-disabled">
+
+                        Quiz Disabled
+
+                    </span>
+
+                    {% else %}
+
+                    <span class="material-badge badge-insufficient">
+
+                        More Content Needed
+
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- MATERIAL ACTIONS -->
+
+                <div class="material-actions">
+
+                    <a href="{{ url_for(
+                        'materials.view',
+                        material_id=material.id
+                    ) }}"
+                       class="mat-secondary-btn">
+
+                        View
+
+                    </a>
+
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'materials.toggle_quiz',
+                              material_id=material.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="mat-secondary-btn">
+
+                            {% if material.quiz_enabled %}
+
+                                Disable Quiz
+
+                            {% else %}
+
+                                Enable Quiz
+
+                            {% endif %}
+
+                        </button>
+
+                    </form>
+
+
+                    <form method="POST"
+                          class="delete-material-form"
+                          action="{{ url_for(
+                              'materials.remove',
+                              material_id=material.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="mat-danger-btn">
+
+                            Delete
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </article>
+
+            {% else %}
+
+            <div class="material-empty-state">
+
+                <div class="empty-material-icon">
+                    📚
+                </div>
+
+                <h3>No study materials found</h3>
+
+                <p>
+
+                    Upload your first lecture PDF or
+                    add personal study notes.
+
+                </p>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="material-empty-state"
+             id="search-empty"
+             hidden>
+
+            <h3>No matching materials</h3>
+
+            <p>Try another search term.</p>
+
+        </div>
+
+    </section>
+
+
+    <!-- API CONFIGURATION -->
+
+    <div id="materials-config"
+
+         data-topics-url="{{ url_for(
+             'materials.course_topics',
+             course_id=0
+         ) }}"
+
+         hidden>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+{{ super() }}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/materials.js'
+) }}"></script>
+
+{% endblock %}

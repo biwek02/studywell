@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ material.title }} | StudyAI
+{% endblock %}
+
+{% block styles %}
+
+{{ super() }}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/materials.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="materials-page">
+
+    <div class="reader-progress-track">
+
+        <div id="reader-progress-bar"></div>
+
+    </div>
+
+    <div class="reader-navigation">
+
+        <a href="{{ url_for('materials.index') }}"
+           class="mat-secondary-btn">
+
+            ← Back to Library
+
+        </a>
+
+        <button type="button"
+                class="mat-primary-btn"
+                id="reading-mode">
+
+            Reading Mode
+
+        </button>
+
+    </div>
+
+
+    <article class="reader-container"
+             id="reader-container">
+
+        <div class="reader-header">
+
+            <span class="materials-eyebrow">
+
+                {{ material.topic.course.code }}
+
+                ·
+
+                {{ material.topic.title }}
+
+            </span>
+
+            <h1>
+
+                {{ material.title }}
+
+            </h1>
+
+            <div class="material-meta">
+
+                <span>
+
+                    {{ material.material_label }}
+
+                </span>
+
+                <span>
+
+                    {{ "{:,}".format(material.word_count) }}
+                    words
+
+                </span>
+
+                <span>
+
+                    {{ material.reading_minutes }}
+                    min read
+
+                </span>
+
+                {% if material.material_type == "pdf" %}
+
+                <span>
+
+                    {{ material.page_count }} pages
+
+                </span>
+
+                {% endif %}
+
+                <span>
+
+                    {{ material.created_at.strftime(
+                        "%B %d, %Y"
+                    ) }}
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="reader-toolbar">
+
+            <div class="reader-font-controls">
+
+                <button type="button"
+                        id="decrease-font"
+                        class="mat-secondary-btn">
+
+                    A−
+
+                </button>
+
+                <button type="button"
+                        id="reset-font"
+                        class="mat-secondary-btn">
+
+                    Reset
+
+                </button>
+
+                <button type="button"
+                        id="increase-font"
+                        class="mat-secondary-btn">
+
+                    A+
+
+                </button>
+
+            </div>
+
+            <span id="reader-percentage">
+
+                0% scrolled
+
+            </span>
+
+            <button type="button"
+                    id="exit-reading-mode"
+                    class="mat-secondary-btn"
+                    hidden>
+
+                Exit Reading Mode
+
+            </button>
+
+        </div>
+
+
+        {% if material.material_type == "pdf" %}
+
+        <div class="material-info-box">
+
+            <strong>Extracted PDF content</strong>
+
+            <p>
+
+                Mathematical expressions, diagrams
+                and tables may differ from the
+                original document.
+
+            </p>
+
+        </div>
+
+        {% endif %}
+
+
+        <div class="reader-content"
+             id="reader-content">{{ material.extracted_text }}</div>
+
+
+        <div class="reader-footer">
+
+            {% if material.ready_for_quiz %}
+
+            <span class="material-badge badge-ready">
+
+                ✓ Eligible for optional quizzes
+
+            </span>
+
+            {% elif not material.quiz_enabled %}
+
+            <span class="material-badge badge-disabled">
+
+                Quiz generation disabled
+
+            </span>
+
+            {% else %}
+
+            <span class="material-badge badge-insufficient">
+
+                Additional content needed for quizzes
+
+            </span>
+
+            {% endif %}
+
+            <a href="{{ url_for('materials.index') }}"
+               class="mat-secondary-btn">
+
+                Return to Library
+
+            </a>
+
+        </div>
+
+    </article>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+{{ super() }}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/material_reader.js'
+) }}"></script>
+
+{% endblock %}

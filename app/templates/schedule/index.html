@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Schedule{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/schedule.css') }}">
+{% endblock %}
+
+{% block content %}
+<div id="reschedule-container"
+     data-check-url="{{ url_for('schedule.check_missed') }}"
+     data-reschedule-url="{{ url_for('schedule.auto_reschedule') }}"
+     data-csrf-token="{{ csrf_token() }}">
+
+    <div id="reschedule-notification"
+         class="reschedule-notification"
+         role="status"
+         aria-live="polite"
+         hidden>
+
+        <div class="reschedule-icon">
+            ↻
+        </div>
+
+        <div>
+
+            <strong>
+                Adaptive Study Assistant
+            </strong>
+
+            <p id="reschedule-message"></p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="page-header">
+    <div>
+        <h1>Smart Study Schedule</h1>
+        <p class="subtitle">
+            Your personalized academic study plan.
+        </p>
+    </div>
+</div>
+
+<div class="schedule-stats">
+
+    <div class="card schedule-stat">
+        <span>Pending Sessions</span>
+        <h2>{{ total_sessions }}</h2>
+    </div>
+
+    <div class="card schedule-stat">
+        <span>Scheduled Hours</span>
+        <h2>{{ total_hours }}h</h2>
+    </div>
+
+    <div class="card schedule-stat">
+        <span>Study Minutes</span>
+        <h2>{{ total_minutes }}</h2>
+    </div>
+
+</div>
+
+<div class="card schedule-generator">
+
+    <h2>Generate Personalized Schedule</h2>
+
+    <p class="subtitle">
+        Customize your study preferences.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('schedule.generate') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="schedule-fields">
+
+            <div class="schedule-field">
+
+                <label for="days">
+                    Planning Period
+                </label>
+
+                <select name="days" id="days">
+                    <option value="1">Today</option>
+                    <option value="3">3 Days</option>
+                    <option value="7" selected>7 Days</option>
+                    <option value="14">14 Days</option>
+                    <option value="30">30 Days</option>
+                </select>
+
+            </div>
+
+            <div class="schedule-field">
+
+                <label for="session_minutes">
+                    Study Session Duration
+                </label>
+
+                <select name="session_minutes"
+                        id="session_minutes">
+
+                    <option value="25">25 Minutes</option>
+                    <option value="45">45 Minutes</option>
+                    <option value="50" selected>50 Minutes</option>
+                    <option value="60">60 Minutes</option>
+                    <option value="90">90 Minutes</option>
+
+                </select>
+
+            </div>
+
+            <div class="schedule-field">
+
+                <label for="break_minutes">
+                    Break Duration
+                </label>
+
+                <select name="break_minutes"
+                        id="break_minutes">
+
+                    <option value="5">5 Minutes</option>
+                    <option value="10" selected>10 Minutes</option>
+                    <option value="15">15 Minutes</option>
+                    <option value="20">20 Minutes</option>
+
+                </select>
+
+            </div>
+
+            <div class="schedule-field">
+
+                <label for="max_daily_minutes">
+                    Maximum Daily Study
+                </label>
+
+                <select name="max_daily_minutes"
+                        id="max_daily_minutes">
+
+                    <option value="60">1 Hour</option>
+                    <option value="120">2 Hours</option>
+                    <option value="180">3 Hours</option>
+                    <option value="240" selected>4 Hours</option>
+                    <option value="360">6 Hours</option>
+                    <option value="480">8 Hours</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <button class="btn btn-primary"
+                type="submit">
+
+            Generate AI Schedule
+
+        </button>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('availability.index') }}">
+
+            Edit Availability
+
+        </a>
+
+        <p class="schedule-note">
+
+            Generating a new schedule replaces pending
+            sessions while preserving active, paused
+            and completed sessions.
+
+        </p>
+
+    </form>
+
+</div>
+
+{% for day, sessions in grouped.items() %}
+
+<div class="card schedule-day">
+
+    <div class="schedule-day-heading">
+
+        <h2>
+            {{ day.strftime('%A, %B %d, %Y') }}
+        </h2>
+
+        <span>
+            {{ sessions | length }} sessions
+        </span>
+
+    </div>
+
+    {% for session in sessions %}
+
+        {% if not loop.first %}
+
+            {% set previous = loop.previtem %}
+
+            {% set gap = (
+                (session.start_time - previous.end_time)
+                .total_seconds() / 60
+            ) | int %}
+
+            {% if gap > 0 %}
+
+                <div class="schedule-break">
+
+                    {% if gap <= 60 %}
+
+                        Break / Free Time · {{ gap }} minutes
+
+                    {% else %}
+
+                        Free Time · {{ (gap / 60) | round(1) }} hours
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+        <div class="schedule-session">
+
+            <div class="session-time">
+
+                <strong>
+                    {{ session.start_time.strftime('%I:%M %p') }}
+                </strong>
+
+                <small>
+                    {{ session.end_time.strftime('%I:%M %p') }}
+                </small>
+
+            </div>
+
+            <div class="session-information">
+
+                <h3>
+
+                    {% if session.status == "completed" %}
+
+                        <s>{{ session.task.title }}</s>
+
+                    {% else %}
+
+                        {{ session.task.title }}
+
+                    {% endif %}
+
+                </h3>
+
+                <p>
+
+                    {{ session.task.course.code }}
+
+                    · {{ session.task.task_type | title }}
+
+                    · {{ session.planned_minutes }} minutes
+
+                </p>
+
+                <small class="session-priority">
+
+                    Priority:
+                    {{ (session.task.priority or 0) | round(1) }}/100
+
+                </small>
+
+                {% if session.status == "completed" %}
+
+                    <p class="completed-indicator">
+
+                        Studied:
+                        {{ session.actual_minutes or 0 }} minutes
+
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+            <div class="session-status status-{{ session.status }}">
+
+                {{ session.status | replace('_', ' ') | title }}
+
+            </div>
+
+            <div class="session-actions">
+
+                {% if session.status == "pending" %}
+
+                    <form method="POST"
+                          action="{{ url_for('sessions.start',
+                          session_id=session.id) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            Start Study
+
+                        </button>
+
+                    </form>
+
+                {% elif session.status in ["in_progress", "paused"] %}
+
+                    <a class="btn btn-primary"
+                       href="{{ url_for('sessions.detail',
+                       session_id=session.id) }}">
+
+                        Continue Study
+
+                    </a>
+
+                {% elif session.status == "completed" %}
+
+                    <span class="completed-indicator">
+
+                        ✓ Study Completed
+
+                    </span>
+
+                {% elif session.status == "missed" %}
+
+                    <span>
+
+                        Session Missed
+
+                    </span>
+
+                {% elif session.status == "cancelled" %}
+
+                    <span>
+
+                        Cancelled
+
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="card empty-state">
+
+    <h3>No Study Schedule Yet</h3>
+
+    <p>
+
+        Add academic tasks and availability,
+        then generate your personalized schedule.
+
+    </p>
+
+    <a class="btn btn-primary"
+       href="{{ url_for('availability.index') }}">
+
+        Add Availability
+
+    </a>
+
+</div>
+
+{% endfor %}
+
+{% endblock %}
+{% block scripts %}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/reschedule.js'
+) }}" defer></script>
+
+{% endblock %}

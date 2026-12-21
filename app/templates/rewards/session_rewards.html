@@ -1,0 +1,142 @@
+<div class="card session-reward-card">
+
+    <h3>Study Rewards</h3>
+
+    {% if session_rewards.unlocked %}
+
+        <div class="reward-unlocked-banner">
+
+            <div class="reward-celebration-icon">
+
+                🎁
+
+            </div>
+
+            <h2>Reward Unlocked!</h2>
+
+            <p>
+
+                Great work! You completed your required
+                study time.
+
+            </p>
+
+        </div>
+
+        {% if session_rewards.rewards %}
+
+        <div class="unlocked-reward-list">
+
+            {% for reward in session_rewards.rewards %}
+
+            <div class="unlocked-reward-item">
+
+                <div class="unlocked-reward-info">
+
+                    <h4>{{ reward.name }}</h4>
+
+                    <span>
+
+                        {{ reward.reward_type | title }}
+
+                    </span>
+
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for(
+                          'rewards.open_reward',
+                          session_id=session.id,
+                          reward_id=reward.id
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Enjoy Reward
+
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <p>
+
+            You have unlocked your rewards, but you
+            haven't configured any yet.
+
+        </p>
+
+        {% endif %}
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('rewards.index') }}">
+
+            Manage Rewards
+
+        </a>
+
+        <p class="reward-independence-note">
+
+            You can enjoy your rewards now and take the
+            optional practice quiz whenever you want.
+
+        </p>
+
+    {% else %}
+
+        <div class="session-reward-locked">
+
+            <div class="reward-lock-icon">
+
+                🔒
+
+            </div>
+
+            {% if session.status == "completed" %}
+
+                <h4>Reward Unavailable</h4>
+
+                <p>
+
+                    {{ session_rewards.message
+                       or "The required study time could not be verified." }}
+
+                </p>
+
+            {% else %}
+
+                <h4>Rewards Locked</h4>
+
+                <p>
+
+                    Complete your required study time
+                    to unlock your personal rewards.
+
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('rewards.index') }}">
+
+            Configure Rewards
+
+        </a>
+
+    {% endif %}
+
+</div>

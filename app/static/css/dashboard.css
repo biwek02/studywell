@@ -1,0 +1,88 @@
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.stat-card p {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+}
+
+.stat-card h2 {
+    font-size: 36px;
+    color: var(--primary);
+    margin: 15px 0 0;
+}
+
+.dashboard-section {
+    margin-top: 30px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.section-header a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.dashboard-course {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.dashboard-course:last-child {
+    border-bottom: none;
+}
+
+.course-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.course-indicator {
+    width: 5px;
+    height: 42px;
+    border-radius: 5px;
+}
+
+.course-info {
+    flex: 1;
+}
+
+.course-info p {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 5px 0;
+}
+
+.progress-track {
+    margin-top: 12px;
+    background: #e5e7eb;
+    height: 7px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 10px;
+}
+
+@media (max-width: 1100px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

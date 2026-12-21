@@ -1,0 +1,236 @@
+.focus-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 24px;
+}
+
+.focus-main {
+    text-align: center;
+    padding: 35px;
+}
+
+.focus-course {
+    display: inline-block;
+    padding: 7px 16px;
+    border-radius: 20px;
+    background: #eef2ff;
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.focus-main h2 {
+    font-size: 26px;
+    margin-bottom: 8px;
+}
+
+.focus-status {
+    display: inline-block;
+    padding: 7px 16px;
+    border-radius: 20px;
+    background: #e0e7ff;
+    color: #4338ca;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 20px;
+}
+
+.timer-container {
+    width: 280px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    position: relative;
+    margin: 35px auto;
+}
+
+.timer-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.timer-track {
+    fill: none;
+    stroke: #e5e7eb;
+    stroke-width: 12;
+}
+
+.timer-progress {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 628.319;
+    stroke-dashoffset: 628.319;
+    transition: stroke-dashoffset 0.4s ease;
+}
+
+.timer-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.timer-display {
+    font-size: 52px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.timer-content span {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.focus-controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.focus-controls .btn {
+    min-width: 140px;
+    padding: 12px 20px;
+}
+
+.focus-message {
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.focus-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.focus-sidebar h3 {
+    margin-bottom: 20px;
+}
+
+.focus-stat {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 16px 0;
+    font-size: 14px;
+}
+
+.focus-stat span {
+    color: var(--muted);
+}
+
+.focus-progress-track {
+    height: 10px;
+    background: #e5e7eb;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 20px;
+}
+
+.focus-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--primary);
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.camera-placeholder {
+    background: #111827;
+    color: #d1d5db;
+    min-height: 150px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 15px;
+}
+
+.camera-icon {
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
+.camera-placeholder p {
+    font-size: 12px;
+}
+
+.focus-help {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 15px;
+}
+
+.reward-locked {
+    padding: 12px;
+    border-radius: 8px;
+    background: #f3f4f6;
+    color: #6b7280;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 15px;
+}
+
+.completion-panel {
+    margin-top: 30px;
+    padding: 25px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+}
+
+.completion-icon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 15px;
+    border-radius: 50%;
+    background: #16a34a;
+    color: white;
+    font-size: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.completion-panel h2 {
+    color: #15803d;
+}
+
+.completion-panel p {
+    color: #166534;
+    margin: 15px 0 20px;
+}
+
+.focus-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+    .focus-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .focus-main {
+        padding: 20px;
+    }
+
+    .timer-display {
+        font-size: 44px;
+    }
+}

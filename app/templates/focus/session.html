@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Focus Session{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/focus.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/post_study_quiz.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/focus_camera.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/rewards.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>Focus Mode</h1>
+
+        <p class="subtitle">
+            Stay focused and achieve your study goals.
+        </p>
+
+    </div>
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('schedule.index') }}">
+
+        Back to Schedule
+
+    </a>
+
+</div>
+
+
+<div class="focus-layout">
+
+    <!-- Main Study Timer -->
+
+    <div class="card focus-main"
+         id="focus-app"
+         data-progress-url="{{ url_for('sessions.progress', session_id=session.id) }}"
+         data-pause-url="{{ url_for('sessions.pause', session_id=session.id) }}"
+         data-resume-url="{{ url_for('sessions.resume', session_id=session.id) }}"
+         data-complete-url="{{ url_for('sessions.complete', session_id=session.id) }}"
+         data-csrf-token="{{ csrf_token() }}">
+
+        <div class="focus-course">
+
+            {{ session.task.course.code }}
+
+        </div>
+
+        <h2>{{ session.task.title }}</h2>
+
+        <p class="subtitle">
+
+            {{ session.task.course.name }}
+
+            · {{ session.task.task_type | title }}
+
+        </p>
+
+        <div class="focus-status"
+             id="focus-status">
+
+            {{ session.status | replace('_', ' ') | title }}
+
+        </div>
+
+
+        <!-- Countdown Timer -->
+
+        <div class="timer-container">
+
+            <svg class="timer-ring"
+                 viewBox="0 0 220 220">
+
+                <circle class="timer-track"
+                        cx="110"
+                        cy="110"
+                        r="100">
+
+                </circle>
+
+                <circle class="timer-progress"
+                        id="timer-progress"
+                        cx="110"
+                        cy="110"
+                        r="100">
+
+                </circle>
+
+            </svg>
+
+            <div class="timer-content">
+
+                <div id="timer-display"
+                     class="timer-display">
+
+                    {{ "%02d:%02d" | format(
+                        progress.remaining_seconds // 60,
+                        progress.remaining_seconds % 60
+                    ) }}
+
+                </div>
+
+                <span>Time Remaining</span>
+
+            </div>
+
+        </div>
+
+
+        <!-- Timer Controls -->
+
+        <div class="focus-controls">
+
+            <button type="button"
+                    id="pause-btn"
+                    class="btn btn-secondary"
+                    {% if session.status != "in_progress" %}
+                    hidden
+                    {% endif %}>
+
+                Pause
+
+            </button>
+
+            <button type="button"
+                    id="resume-btn"
+                    class="btn btn-primary"
+                    {% if session.status != "paused" %}
+                    hidden
+                    {% endif %}>
+
+                Resume Study
+
+            </button>
+
+        </div>
+
+
+        <!-- Session Messages -->
+
+        <div id="focus-message"
+             class="focus-message"
+             role="status"
+             aria-live="polite">
+
+            {% if session.status == "completed" %}
+
+                Your study session has been saved automatically.
+
+            {% else %}
+
+                Your session will be completed automatically
+                when the required study time is reached.
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- Completion Panel -->
+
+        <div id="completion-panel"
+             class="completion-panel"
+             {% if session.status != "completed" %}
+             hidden
+             {% endif %}>
+
+            <div class="completion-icon">✓</div>
+
+            <h2>Study Session Completed!</h2>
+
+            <p>
+
+                Your academic progress has been updated
+                automatically.
+
+            </p>
+
+            <a class="btn btn-primary"
+               href="{{ url_for('schedule.index') }}">
+
+                View Updated Schedule
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Focus Sidebar -->
+
+    <div class="focus-sidebar">
+
+        <!-- Session Progress -->
+
+        <div class="card">
+
+            <h3>Session Progress</h3>
+
+            <div class="focus-stat">
+
+                <span>Planned Duration</span>
+
+                <strong>
+
+                    {{ session.planned_minutes }} min
+
+                </strong>
+
+            </div>
+
+            <div class="focus-stat">
+
+                <span>Study Time</span>
+
+                <strong id="focused-time">
+
+                    {{ progress.focused_seconds // 60 }} min
+
+                </strong>
+
+            </div>
+
+            <div class="focus-stat">
+
+                <span>Remaining Time</span>
+
+                <strong id="remaining-time">
+
+                    {{ progress.remaining_seconds // 60 }} min
+
+                </strong>
+
+            </div>
+
+            <div class="focus-stat">
+
+                <span>Completion</span>
+
+                <strong id="progress-percent">
+
+                    {{ progress.percentage }}%
+
+                </strong>
+
+            </div>
+
+            <div class="focus-progress-track">
+
+                <div id="focus-progress-fill"
+                     class="focus-progress-fill"
+                     style="width: {{ progress.percentage }}%;">
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Webcam and Focus Awareness -->
+
+        {% if session.status in ["in_progress", "paused"] %}
+
+            {% include "focus/camera.html" %}
+
+        {% endif %}
+
+
+        <!-- Personalized Study Rewards -->
+
+        {% include "rewards/session_rewards.html" %}
+
+    </div>
+
+</div>
+
+
+<!-- Optional Post-Study Quiz Recommendation -->
+
+{% if session.status == "completed" %}
+
+    {% include "quizzes/session_suggestion.html" %}
+
+{% endif %}
+
+
+<!-- Initial Timer Data -->
+
+<script type="application/json"
+        id="initial-progress">
+
+    {{ progress | tojson }}
+
+</script>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/timer.js') }}"
+        defer>
+
+</script>
+
+<script src="{{ url_for('static', filename='js/focus_camera.js') }}"
+        defer>
+
+</script>
+
+{% endblock %}

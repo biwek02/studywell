@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Course | StudyAI{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/courses.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+
+    <div>
+        <h1>
+            {{ "Edit Course" if course else "Add Course" }}
+        </h1>
+
+        <p class="subtitle">
+            Enter your course information.
+        </p>
+    </div>
+
+</header>
+
+<div class="card form-card">
+
+    <form method="POST">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="name">Course Name</label>
+
+            <input id="name"
+                   type="text"
+                   name="name"
+                   maxlength="150"
+                   placeholder="Calculus II"
+                   value="{{ request.form.get('name', course.name if course else '') }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label for="code">Course Code</label>
+
+            <input id="code"
+                   type="text"
+                   name="code"
+                   maxlength="30"
+                   placeholder="MTH 264"
+                   value="{{ request.form.get('code', course.code if course else '') }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label for="credits">Credits</label>
+
+            <input id="credits"
+                   type="number"
+                   name="credits"
+                   min="1"
+                   max="10"
+                   value="{{ request.form.get('credits', course.credits if course else 3) }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label for="difficulty">Difficulty Level</label>
+
+            <select id="difficulty" name="difficulty">
+
+                {% set selected = request.form.get(
+                    'difficulty',
+                    course.difficulty if course else 3
+                ) | int %}
+
+                {% for level, label in [
+                    (1, "Very Easy"),
+                    (2, "Easy"),
+                    (3, "Moderate"),
+                    (4, "Difficult"),
+                    (5, "Very Difficult")
+                ] %}
+
+                <option value="{{ level }}"
+                        {% if selected == level %}selected{% endif %}>
+                    {{ level }} - {{ label }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="color">Course Color</label>
+
+            <input id="color"
+                   type="color"
+                   name="color"
+                   value="{{ request.form.get('color', course.color if course else '#4f46e5') }}">
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary">
+            Save Course
+        </button>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('courses.index') }}">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

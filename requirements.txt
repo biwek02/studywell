@@ -1,0 +1,33 @@
+# Flask application framework
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+Flask-WTF==1.3.0
+Flask-Login==0.6.3
+Flask-Migrate==4.1.0
+
+# Database and migrations
+SQLAlchemy==2.0.59
+alembic==1.20.1
+
+# Authentication and form validation
+Werkzeug==3.1.9
+WTForms==3.3.2
+
+# Configuration
+python-dotenv==1.2.4
+
+# PDF processing
+PyMuPDF==2.2
+
+# Natural language processing
+spacy==3.8.21
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+# Academic deadline processing
+python-dateutil==4.0.0
+
+# Command-line tools
+click==8.5.1
+
+# Production server
+gunicorn==27.0.1

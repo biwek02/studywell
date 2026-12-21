@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Add Syllabus | StudyAI{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/syllabus.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+
+    <div>
+
+        <h1>Add Academic Information</h1>
+
+        <p class="subtitle">
+            Upload a syllabus or enter academic
+            information manually.
+        </p>
+
+    </div>
+
+</header>
+
+<div class="card upload-card">
+
+    {% if courses %}
+
+    <form method="POST"
+          enctype="multipart/form-data">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label for="course_id">Select Course</label>
+
+            <select id="course_id"
+                    name="course_id"
+                    required>
+
+                <option value="">Choose a course</option>
+
+                {% for course in courses %}
+
+                <option value="{{ course.id }}"
+                    {% if request.form.get('course_id') == course.id|string %}
+                        selected
+                    {% endif %}>
+
+                    {{ course.code }} — {{ course.name }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <div class="input-methods">
+
+            <label class="method-option">
+
+                <input type="radio"
+                       name="input_method"
+                       value="pdf"
+                       {% if request.form.get('input_method', 'pdf') == 'pdf' %}
+                           checked
+                       {% endif %}>
+
+                <strong>Upload PDF</strong>
+
+                <small>
+                    Automatically extract syllabus text.
+                </small>
+
+            </label>
+
+            <label class="method-option">
+
+                <input type="radio"
+                       name="input_method"
+                       value="text"
+                       {% if request.form.get('input_method') == 'text' %}
+                           checked
+                       {% endif %}>
+
+                <strong>Enter Text</strong>
+
+                <small>
+                    Type or paste academic information.
+                </small>
+
+            </label>
+
+        </div>
+
+        <div id="pdf-section" class="upload-zone">
+
+            <span class="file-icon">PDF</span>
+
+            <h2>Upload your syllabus</h2>
+
+            <input type="file"
+                   id="syllabus-file"
+                   name="syllabus"
+                   accept=".pdf,application/pdf">
+
+            <p class="subtitle">
+                PDF only. Maximum request size: 10 MB.
+            </p>
+
+        </div>
+
+        <div id="text-section"
+             class="form-group"
+             hidden>
+
+            <label for="syllabus-text">
+                Academic Information
+            </label>
+
+            <textarea id="syllabus-text"
+                      name="syllabus_text"
+                      rows="12"
+                      maxlength="500000"
+                      placeholder="Enter exam dates, homework, assignments, chapters, topics and deadlines...">{{ request.form.get('syllabus_text', '') }}</textarea>
+
+            <p id="character-count" class="subtitle">
+                0 characters
+            </p>
+
+        </div>
+
+        <button class="btn btn-primary"
+                type="submit">
+
+            Save Academic Information
+
+        </button>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('syllabus.index') }}">
+            Cancel
+        </a>
+
+    </form>
+
+    {% else %}
+
+    <h2>Add a course first</h2>
+
+    <p>You need a course before adding academic information.</p>
+
+    <a class="btn btn-primary"
+       href="{{ url_for('courses.add') }}">
+        Add Course
+    </a>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/syllabus.js') }}">
+</script>
+
+{% endblock %}

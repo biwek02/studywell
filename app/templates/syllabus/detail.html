@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Syllabus Details | StudyAI{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/syllabus.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+
+    <div>
+
+        <h1>{{ syllabus.course.name }}</h1>
+
+        <p class="subtitle">
+            {{ syllabus.course.code }} |
+            {{ syllabus.filename }}
+        </p>
+
+    </div>
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('syllabus.index') }}">
+        Back
+    </a>
+
+</header>
+
+<div class="syllabus-stats">
+
+    <div class="card">
+
+        <p>Input Method</p>
+
+        <h2>
+            {{ "PDF Upload" if syllabus.stored_filename else "Text Entry" }}
+        </h2>
+
+    </div>
+
+    <div class="card">
+
+        <p>Words Processed</p>
+
+        <h2>
+            {{ (syllabus.extracted_text or '').split() | length }}
+        </h2>
+
+    </div>
+
+    <div class="card">
+
+        <p>Processing Status</p>
+
+        <h2 class="success-text">
+            {{ syllabus.analysis_status | title }}
+        </h2>
+
+    </div>
+
+</div>
+
+<div class="card analysis-card">
+
+    <h2>AI Academic Analysis</h2>
+
+    <p class="subtitle">
+        Identify exams, assignments, deadlines,
+        academic topics and study requirements.
+    </p>
+
+    <a class="btn btn-primary"
+        href="{{ url_for('syllabus.analyze', syllabus_id=syllabus.id) }}">
+        Analyze with AI
+    </a>
+        
+
+</div>
+
+<div class="card analysis-card">
+
+    <h2>Academic Content</h2>
+
+    <pre class="extracted-text">{{ syllabus.extracted_text }}</pre>
+
+</div>
+
+{% endblock %}

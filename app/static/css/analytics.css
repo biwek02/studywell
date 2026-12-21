@@ -1,0 +1,160 @@
+.analytics-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.analytics-stat {
+    padding: 24px;
+}
+
+.analytics-stat span {
+    font-size: 14px;
+    color: #64748b;
+}
+
+.analytics-stat h2 {
+    margin: 12px 0 0;
+    color: #2563eb;
+    font-size: 32px;
+}
+
+.analytics-section {
+    padding: 25px;
+    margin-bottom: 25px;
+}
+
+.activity-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 80px;
+    align-items: center;
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.activity-date {
+    color: #475569;
+    font-size: 13px;
+}
+
+.activity-row strong {
+    text-align: right;
+    font-size: 13px;
+}
+
+.analytics-progress-track {
+    background: #e2e8f0;
+    height: 14px;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.analytics-progress-fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 20px;
+}
+
+.course-fill {
+    background: #16a34a;
+}
+
+.course-performance {
+    padding: 22px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.course-performance:last-child {
+    border-bottom: none;
+}
+
+.analytics-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.analytics-row h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.analytics-quiz-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    padding: 20px;
+    margin: 20px 0;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+.analytics-quiz-stats span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.analytics-quiz-stats h3 {
+    color: #2563eb;
+    font-size: 25px;
+    margin: 10px 0 0;
+}
+
+.analytics-quiz-row,
+.weak-concept-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.analytics-quiz-row p,
+.weak-concept-row p {
+    color: #64748b;
+    font-size: 14px;
+    margin: 7px 0;
+}
+
+.weak-concept-row small {
+    color: #475569;
+}
+
+.revision-priority {
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 20px;
+}
+
+@media (max-width: 900px) {
+
+    .analytics-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .analytics-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .analytics-section {
+        padding: 18px;
+    }
+
+    .activity-row {
+        grid-template-columns: 75px 1fr 60px;
+        gap: 8px;
+    }
+
+}

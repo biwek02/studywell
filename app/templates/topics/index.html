@@ -1,0 +1,657 @@
+{% extends "base.html" %}
+
+{% block title %}
+Learning Topics | StudyAI
+{% endblock %}
+
+
+{% block styles %}
+
+{{ super() }}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/topics.css'
+      ) }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="topics-page">
+
+    <div class="topics-header">
+
+        <div>
+
+            <span class="topics-label">
+                LEARNING MANAGEMENT
+            </span>
+
+            <h1>Learning Topics</h1>
+
+            <p>
+                Organize your academic topics and
+                monitor your learning progress.
+            </p>
+
+        </div>
+
+    </div>
+    <!-- Smart Topic Automation -->
+
+    <div class="topic-automation-panel"
+
+        id="topic-automation"
+
+        data-import-url="{{ url_for('topics.auto_import') }}"
+
+        data-csrf-token="{{ csrf_token() }}">
+
+        <div class="automation-content">
+
+            <span class="automation-label">
+
+                SMART LEARNING MANAGEMENT
+
+            </span>
+
+            <h3>
+
+                Automatic Topic Management
+
+            </h3>
+
+            <p>
+
+                StudyAI automatically creates learning
+                topics from your confirmed academic tasks.
+
+            </p>
+
+            <div id="topic-sync-status"
+                class="topic-sync-status">
+
+                Checking academic tasks...
+
+            </div>
+
+        </div>
+
+
+        <div class="automation-actions">
+
+            <form method="POST"
+                action="{{ url_for('topics.import_tasks') }}">
+
+                <input type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="automation-import-btn">
+
+                    Import Tasks
+
+                </button>
+
+            </form>
+
+
+            <form method="POST"
+                action="{{ url_for('topics.synchronize') }}">
+
+                <input type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="automation-sync-btn">
+
+                    Sync Progress
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- Statistics -->
+
+    <div class="topic-stats">
+
+        <div class="topic-stat">
+
+            <span>Total Topics</span>
+
+            <h2>
+                {{ statistics.total_topics }}
+            </h2>
+
+            <small>Registered topics</small>
+
+        </div>
+
+
+        <div class="topic-stat stat-green">
+
+            <span>Completed</span>
+
+            <h2>
+                {{ statistics.completed_topics }}
+            </h2>
+
+            <small>Study goals achieved</small>
+
+        </div>
+
+
+        <div class="topic-stat stat-orange">
+
+            <span>In Progress</span>
+
+            <h2>
+                {{ statistics.in_progress_topics }}
+            </h2>
+
+            <small>Currently studying</small>
+
+        </div>
+
+
+        <div class="topic-stat stat-purple">
+
+            <span>Completion Rate</span>
+
+            <h2>
+                {{ statistics.completion_rate }}%
+            </h2>
+
+            <small>Overall topic completion</small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Knowledge assessment -->
+
+    <div class="knowledge-banner">
+
+        <div>
+
+            <h3>Knowledge Assessment</h3>
+
+            <p>
+                Quiz participation is optional.
+                Your study progress is independent
+                of your quiz performance.
+            </p>
+
+        </div>
+
+        <div class="knowledge-score">
+
+            {% if statistics.average_quiz_score is not none %}
+
+                {{ statistics.average_quiz_score }}%
+
+            {% else %}
+
+                Not Assessed
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- Add topic -->
+
+    <div class="topic-panel">
+
+        <div class="panel-heading">
+
+            <h2>Add Learning Topic</h2>
+
+            <p>
+                Create an individual study goal.
+            </p>
+
+        </div>
+
+
+        <form method="POST"
+              action="{{ url_for('topics.add') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+
+            <div class="topic-form-grid">
+
+                <div class="topic-field">
+
+                    <label for="course_id">
+                        Course
+                    </label>
+
+                    <select name="course_id"
+                            id="course_id"
+                            required>
+
+                        <option value="">
+                            Select a course
+                        </option>
+
+                        {% for course in courses %}
+
+                        <option value="{{ course.id }}"
+                            {% if selected_course == course.id %}
+                            selected
+                            {% endif %}>
+
+                            {{ course.code }} —
+                            {{ course.name }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="topic-field">
+
+                    <label for="title">
+                        Topic Name
+                    </label>
+
+                    <input type="text"
+                           name="title"
+                           id="title"
+                           maxlength="200"
+                           placeholder="e.g. Power Series"
+                           required>
+
+                </div>
+
+
+                <div class="topic-field">
+
+                    <label for="estimated_minutes">
+                        Study Duration (Minutes)
+                    </label>
+
+                    <input type="number"
+                           name="estimated_minutes"
+                           id="estimated_minutes"
+                           min="1"
+                           max="3000"
+                           value="50"
+                           required>
+
+                </div>
+
+
+                <div class="topic-field">
+
+                    <label for="difficulty">
+                        Difficulty
+                    </label>
+
+                    <select name="difficulty"
+                            id="difficulty">
+
+                        <option value="1">
+                            Very Easy
+                        </option>
+
+                        <option value="2">
+                            Easy
+                        </option>
+
+                        <option value="3" selected>
+                            Moderate
+                        </option>
+
+                        <option value="4">
+                            Difficult
+                        </option>
+
+                        <option value="5">
+                            Very Difficult
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="topic-field topic-description">
+
+                <label for="description">
+                    Description (Optional)
+                </label>
+
+                <textarea name="description"
+                          id="description"
+                          rows="3"
+                          placeholder="Add learning objectives or important concepts..."></textarea>
+
+            </div>
+
+
+            <button type="submit"
+                    class="topic-add-button"
+                    {% if not courses %}disabled{% endif %}>
+
+                + Add Topic
+
+            </button>
+
+            {% if not courses %}
+
+            <p>Create a course before adding topics.</p>
+
+            {% endif %}
+
+        </form>
+
+    </div>
+
+
+    <!-- Topic list -->
+
+    <div class="topic-panel">
+
+        <div class="topic-list-header">
+
+            <div>
+
+                <h2>My Topics</h2>
+
+                <p>
+                    Track your individual study goals.
+                </p>
+
+            </div>
+
+
+            <form method="GET"
+                  action="{{ url_for('topics.index') }}">
+
+                <select name="course_id"
+                        class="topic-filter"
+                        onchange="this.form.submit()">
+
+                    <option value="">
+                        All Courses
+                    </option>
+
+                    {% for course in courses %}
+
+                    <option value="{{ course.id }}"
+                        {% if selected_course == course.id %}
+                        selected
+                        {% endif %}>
+
+                        {{ course.code }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </form>
+
+        </div>
+
+
+        {% if topics %}
+
+        <div class="topic-list">
+
+            {% for topic in topics %}
+
+            <div class="topic-item
+                {% if topic.completed %}
+                topic-finished
+                {% endif %}">
+
+                <div class="topic-item-header">
+
+                    <div>
+
+                        <span class="topic-course">
+
+                            {{ topic.course.code }}
+
+                        </span>
+
+
+                        <h3 class="topic-title">
+
+                            {% if topic.completed %}
+
+                            ✓
+
+                            {% endif %}
+
+                            {{ topic.title }}
+
+                        </h3>
+
+
+                        {% if topic.description %}
+
+                        <p class="topic-details">
+
+                            {{ topic.description }}
+
+                        </p>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div>
+
+                        {% if topic.completed %}
+
+                        <span class="topic-badge badge-complete">
+
+                            Completed
+
+                        </span>
+
+                        {% elif topic.completed_minutes > 0 %}
+
+                        <span class="topic-badge badge-progress">
+
+                            In Progress
+
+                        </span>
+
+                        {% else %}
+
+                        <span class="topic-badge badge-pending">
+
+                            Not Started
+
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+
+                <div class="topic-progress-info">
+
+                    <span>
+
+                        {{ topic.completed_minutes }}
+                        /
+                        {{ topic.estimated_minutes }}
+                        minutes
+
+                    </span>
+
+                    <strong>
+
+                        {{ topic.progress_percentage }}%
+
+                    </strong>
+
+                </div>
+
+
+                <div class="topic-progress-track">
+
+                    <div class="topic-progress-fill"
+                         style="width: {{ topic.progress_percentage }}%;">
+
+                    </div>
+
+                </div>
+
+
+                <div class="topic-information">
+
+                    <div>
+
+                        <small>Remaining</small>
+
+                        <strong>
+
+                            {{ topic.remaining_minutes }} min
+
+                        </strong>
+
+                    </div>
+
+
+                    <div>
+
+                        <small>Difficulty</small>
+
+                        <strong>
+
+                            {{ topic.difficulty }}/5
+
+                        </strong>
+
+                    </div>
+
+
+                    <div>
+
+                        <small>Quiz Score</small>
+
+                        <strong>
+
+                            {% if topic.quiz_score is not none %}
+
+                            {{ topic.quiz_score }}%
+
+                            {% else %}
+
+                            Not Assessed
+
+                            {% endif %}
+
+                        </strong>
+
+                    </div>
+
+
+                    <div>
+
+                        <small>Knowledge</small>
+
+                        <strong>
+
+                            {{ topic.knowledge_status }}
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <div class="topic-actions">
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'topics.remove',
+                              topic_id=topic.id
+                          ) }}"
+                          onsubmit="return confirm('Delete this topic?');">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="topic-delete-button">
+
+                            Delete Topic
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="topic-empty">
+
+            <h3>No learning topics yet</h3>
+
+            <p>
+                Add your first topic to start
+                tracking your academic progress.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}
+{% block scripts %}
+
+{{ super() }}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/topics.js'
+) }}"></script>
+
+{% endblock %}

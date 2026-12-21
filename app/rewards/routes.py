@@ -1,0 +1,246 @@
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    current_app
+)
+
+from flask_login import login_required
+
+from app.extensions import db
+
+from app.models import StudySession
+
+from app.rewards.models import RewardPreference
+
+from app.ownership.service import (
+    get_owned_or_404
+)
+
+from app.rewards.service import (
+    create_reward,
+    get_all_rewards,
+    delete_reward,
+    is_reward_unlocked,
+    validate_reward_url
+)
+
+
+rewards_bp = Blueprint(
+    "rewards",
+    __name__,
+    url_prefix="/rewards"
+)
+
+
+# ============================================================
+# DISPLAY PERSONAL REWARDS
+# ============================================================
+
+@rewards_bp.route("/")
+@login_required
+def index():
+
+    return render_template(
+
+        "rewards/index.html",
+
+        rewards=get_all_rewards()
+
+    )
+
+
+# ============================================================
+# CREATE PERSONAL REWARD
+# ============================================================
+
+@rewards_bp.route(
+    "/add",
+    methods=["POST"]
+)
+@login_required
+def add():
+
+    try:
+
+        create_reward(
+
+            name=request.form.get("name"),
+
+            reward_type=request.form.get(
+                "reward_type",
+                "custom"
+            ),
+
+            url=request.form.get("url")
+
+        )
+
+        flash(
+            "Personal reward added successfully.",
+            "success"
+        )
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        flash(str(error), "error")
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Reward creation failed"
+        )
+
+        flash(
+            "Unable to add reward.",
+            "error"
+        )
+
+    return redirect(
+        url_for("rewards.index")
+    )
+
+
+# ============================================================
+# DELETE PERSONAL REWARD
+# ============================================================
+
+@rewards_bp.route(
+    "/<int:reward_id>/delete",
+    methods=["POST"]
+)
+@login_required
+def delete(reward_id):
+
+    # Verify reward ownership before deletion.
+
+    reward = get_owned_or_404(
+        RewardPreference,
+        reward_id
+    )
+
+    try:
+
+        delete_reward(reward.id)
+
+        flash(
+            "Reward removed successfully.",
+            "success"
+        )
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        flash(str(error), "error")
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Reward removal failed"
+        )
+
+        flash(
+            "Unable to remove reward.",
+            "error"
+        )
+
+    return redirect(
+        url_for("rewards.index")
+    )
+
+
+# ============================================================
+# OPEN UNLOCKED STUDY REWARD
+# ============================================================
+
+@rewards_bp.route(
+    "/session/<int:session_id>/open/<int:reward_id>",
+    methods=["POST"]
+)
+@login_required
+def open_reward(session_id, reward_id):
+
+    # Verify study session ownership.
+
+    session = get_owned_or_404(
+        StudySession,
+        session_id
+    )
+
+    # Verify personal reward ownership.
+
+    reward = get_owned_or_404(
+        RewardPreference,
+        reward_id
+    )
+
+    session_url = url_for(
+        "sessions.detail",
+        session_id=session.id
+    )
+
+    try:
+
+        # Verify reward eligibility on the server.
+
+        if not is_reward_unlocked(session):
+
+            flash(
+                "Complete your study session to unlock rewards.",
+                "error"
+            )
+
+            return redirect(session_url)
+
+        # Verify that the reward is active.
+
+        if not reward.is_active:
+
+            flash(
+                "This reward is no longer available.",
+                "error"
+            )
+
+            return redirect(session_url)
+
+        # Validate the stored destination again.
+
+        destination = validate_reward_url(
+            reward.url
+        )
+
+        # Redirect to the student's selected reward.
+
+        return redirect(
+            destination,
+            code=303
+        )
+
+    except ValueError as error:
+
+        flash(str(error), "error")
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Unable to open study reward"
+        )
+
+        flash(
+            "Unable to open this reward.",
+            "error"
+        )
+
+    return redirect(session_url)

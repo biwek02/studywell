@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}AI Quizzes{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/quizzes.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>AI Practice Quizzes</h1>
+        <p class="subtitle">
+            Test your knowledge using your study materials.
+        </p>
+    </div>
+</div>
+
+<div class="quiz-stats">
+
+    <div class="card quiz-stat">
+        <span>Total Quizzes</span>
+        <h2>{{ statistics.total_quizzes }}</h2>
+    </div>
+
+    <div class="card quiz-stat">
+        <span>Completed</span>
+        <h2>{{ statistics.completed_quizzes }}</h2>
+    </div>
+
+    <div class="card quiz-stat">
+        <span>Saved for Later</span>
+        <h2>{{ statistics.saved_quizzes }}</h2>
+    </div>
+
+    <div class="card quiz-stat">
+        <span>Average Score</span>
+        <h2>
+            {% if statistics.average_score is not none %}
+                {{ statistics.average_score | round(1) }}%
+            {% else %}
+                —
+            {% endif %}
+        </h2>
+    </div>
+
+</div>
+
+<div class="card quiz-generator">
+
+    <h2>Generate a Practice Quiz</h2>
+
+    <p class="subtitle">
+        Create personalized questions from your learning materials.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('quizzes.generate') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="quiz-fields">
+
+            <div class="quiz-field">
+                <label for="course-select">Course</label>
+
+                <select id="course-select">
+
+                    <option value="">Select Course</option>
+
+                    {% for course in courses %}
+                    <option
+                        value="{{ course.id }}">
+                        {{ course.code }} — {{ course.name }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="quiz-field">
+
+                <label for="topic-select">Learning Topic</label>
+
+                <select id="topic-select"
+                        name="topic_id"
+                        required>
+
+                    <option value="">Select Topic</option>
+
+                    {% for topic in topics %}
+                    <option value="{{ topic.id }}"
+                            data-course="{{ topic.course_id }}">
+                        {{ topic.title }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="quiz-field">
+
+                <label for="question-count">
+                    Number of Questions
+                </label>
+
+                <select id="question-count"
+                        name="question_count">
+
+                    <option value="3">3 Questions</option>
+                    <option value="5" selected>5 Questions</option>
+                    <option value="10">10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <h3>Question Types</h3>
+
+        <div class="question-types">
+
+            <label>
+                <input type="checkbox"
+                       name="question_types"
+                       value="multiple_choice"
+                       checked>
+                Multiple Choice
+            </label>
+
+            <label>
+                <input type="checkbox"
+                       name="question_types"
+                       value="true_false"
+                       checked>
+                True or False
+            </label>
+
+            <label>
+                <input type="checkbox"
+                       name="question_types"
+                       value="fill_blank"
+                       checked>
+                Fill in the Blank
+            </label>
+
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary">
+            Generate AI Quiz
+        </button>
+
+        <p class="quiz-note">
+            Practice quizzes are optional and do not affect your rewards.
+        </p>
+
+    </form>
+
+</div>
+
+<div class="quiz-list-heading">
+
+    <h2>Your Practice Quizzes</h2>
+
+    <form method="GET"
+          action="{{ url_for('quizzes.index') }}">
+
+        <select name="status"
+                onchange="this.form.submit()">
+
+            {% for status in [
+                'all',
+                'available',
+                'saved',
+                'in_progress',
+                'completed',
+                'skipped',
+                'archived'
+            ] %}
+
+            <option value="{{ status }}"
+                {% if selected_status == status %}
+                    selected
+                {% endif %}>
+
+                {{ status | replace('_', ' ') | title }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </form>
+
+</div>
+
+<div class="quiz-grid">
+
+    {% for quiz in quizzes %}
+
+    <div class="card quiz-card">
+
+        <div class="quiz-card-header">
+
+            <span class="quiz-badge status-{{ quiz.status }}">
+                {{ quiz.status | replace('_', ' ') | title }}
+            </span>
+
+            <span class="quiz-difficulty">
+                {{ quiz.difficulty_label }}
+            </span>
+
+        </div>
+
+        <h3>{{ quiz.title }}</h3>
+
+        <p>{{ quiz.topic.title }}</p>
+
+        <div class="quiz-information">
+
+            <span>{{ quiz.total_questions }} Questions</span>
+
+            <span>{{ quiz.attempt_count }} Attempts</span>
+
+        </div>
+
+        {% if quiz.best_score is not none %}
+
+        <p class="quiz-best-score">
+            Best Score: {{ quiz.best_score | round(1) }}%
+        </p>
+
+        {% endif %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for('quizzes.detail', quiz_id=quiz.id) }}">
+
+            {% if quiz.status == 'completed' %}
+                View Results
+            {% elif quiz.status == 'in_progress' %}
+                Continue Quiz
+            {% else %}
+                View Quiz
+            {% endif %}
+
+        </a>
+
+    </div>
+
+    {% else %}
+
+    <div class="card quiz-empty">
+
+        <h3>No Quizzes Found</h3>
+
+        <p>
+            Select a learning topic and generate your first quiz.
+        </p>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/quizzes.js') }}"
+        defer></script>
+
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}My Courses | StudyAI{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/courses.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+    <div>
+        <h1>My Courses</h1>
+        <p class="subtitle">
+            Manage your academic subjects.
+        </p>
+    </div>
+
+    <a class="btn btn-primary"
+       href="{{ url_for('courses.add') }}">
+        + Add Course
+    </a>
+</header>
+
+<div class="course-grid">
+
+    {% for course in courses %}
+
+    <article class="card course-card"
+             style="--course-color: {{ course.color }}">
+
+        <span class="course-code">
+            {{ course.code }}
+        </span>
+
+        <h2>{{ course.name }}</h2>
+
+        <div class="course-details">
+            <p>Credits: {{ course.credits }}</p>
+            <p>Difficulty: {{ course.difficulty }}/5</p>
+            <p>Tasks: {{ course.tasks | length }}</p>
+            <p>Syllabi: {{ course.syllabi | length }}</p>
+        </div>
+
+        <div class="course-actions">
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('courses.edit', course_id=course.id) }}">
+                Edit
+            </a>
+
+            <form method="POST"
+                  action="{{ url_for('courses.delete', course_id=course.id) }}"
+                  onsubmit="return confirm('Delete this course and its related records?')">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="btn btn-danger"
+                        type="submit">
+                    Delete
+                </button>
+
+            </form>
+
+        </div>
+
+    </article>
+
+    {% else %}
+
+    <div class="card empty-state">
+        <h2>No courses yet</h2>
+        <p>Add your first course to get started.</p>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('courses.add') }}">
+            Add First Course
+        </a>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ 'Edit Availability' if slot else 'Add Availability' }}
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/availability.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>
+            {{ 'Edit Availability' if slot else 'Add Availability' }}
+        </h1>
+
+        <p class="subtitle">
+            Choose when you are available to study.
+        </p>
+
+    </div>
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('availability.index') }}">
+        Back
+    </a>
+
+</div>
+
+<div class="card availability-form">
+
+    <form method="POST">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label for="day_of_week">
+                Day of the Week
+            </label>
+
+            <select id="day_of_week"
+                    name="day_of_week"
+                    required>
+
+                {% for day in range(7) %}
+
+                <option value="{{ day }}"
+                    {% if request.form.get(
+                        'day_of_week',
+                        slot.day_of_week if slot else 0
+                    ) | int == day %}
+                    selected
+                    {% endif %}>
+
+                    {{ days[day] }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <div class="time-fields">
+
+            <div class="form-group">
+
+                <label for="start_time">
+                    Start Time
+                </label>
+
+                <input type="time"
+                       id="start_time"
+                       name="start_time"
+                       value="{{ request.form.get(
+                       'start_time',
+                       slot.start_time.strftime('%H:%M')
+                       if slot else '09:00') }}"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="end_time">
+                    End Time
+                </label>
+
+                <input type="time"
+                       id="end_time"
+                       name="end_time"
+                       value="{{ request.form.get(
+                       'end_time',
+                       slot.end_time.strftime('%H:%M')
+                       if slot else '11:00') }}"
+                       required>
+
+            </div>
+
+        </div>
+
+        <p class="form-help">
+
+            Only add hours when you are free from
+            classes, work and other commitments.
+
+        </p>
+
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Save Availability
+            </button>
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('availability.index') }}">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

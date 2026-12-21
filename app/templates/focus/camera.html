@@ -1,0 +1,129 @@
+<div class="card focus-camera-card"
+     id="focus-camera"
+     data-camera-mode="{{ camera_mode | default('study') }}">
+
+    <div class="camera-heading">
+
+        <div>
+
+            <h2>Focus Awareness</h2>
+
+            <p class="subtitle">
+
+                Stay focused during your learning session.
+
+            </p>
+
+        </div>
+
+        <span id="camera-status"
+              class="camera-status"
+              role="status">
+
+            Camera Off
+
+        </span>
+
+    </div>
+
+
+    <!-- Live Webcam Preview -->
+
+    <div class="camera-preview">
+
+        <video id="study-camera-video"
+               autoplay
+               playsinline
+               muted
+               hidden>
+
+        </video>
+
+        <div id="camera-placeholder"
+             class="camera-placeholder">
+
+            <h3>Camera Preview</h3>
+
+            <p>
+
+                Your camera will start automatically
+                during an active learning session
+                if automatic activation is enabled.
+
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Manual Camera Controls -->
+
+    <div class="camera-actions">
+
+        <button type="button"
+                id="enable-camera"
+                class="btn btn-primary">
+
+            Enable Camera
+
+        </button>
+
+        <button type="button"
+                id="disable-camera"
+                class="btn btn-secondary"
+                disabled>
+
+            Turn Camera Off
+
+        </button>
+
+    </div>
+
+
+    <!-- Automatic Camera Preference -->
+
+    <label class="camera-auto-option">
+
+        <input type="checkbox"
+               id="camera-auto-enable">
+
+        <span>
+
+            Automatically enable my camera during study,
+            reading, and quiz sessions in this browser tab.
+
+        </span>
+
+    </label>
+
+
+    <!-- Focus Awareness Notifications -->
+
+    <div id="focus-awareness-message"
+         class="focus-awareness-message"
+         role="status"
+         aria-live="polite">
+
+        Stay focused on your current learning topic.
+
+    </div>
+
+
+    <!-- Privacy Information -->
+
+    <p class="camera-privacy">
+
+        Your camera preview stays on your device.
+
+        Video and audio are not recorded or uploaded.
+
+        Camera access requires browser permission and
+        can be disabled at any time.
+
+        Camera use does not affect study completion,
+        quiz scores, or reward eligibility.
+
+    </p>
+
+</div>

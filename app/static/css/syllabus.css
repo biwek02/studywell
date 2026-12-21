@@ -1,0 +1,183 @@
+.syllabus-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.syllabus-card h2 {
+    font-size: 21px;
+}
+
+.file-icon {
+    display: inline-block;
+    background: #eef2ff;
+    color: var(--primary);
+    padding: 14px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.filename {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.status {
+    display: inline-block;
+    background: #d1fae5;
+    color: #065f46;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.syllabus-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.upload-card {
+    max-width: 850px;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.form-group textarea {
+    line-height: 1.7;
+    resize: vertical;
+}
+
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: 2px solid var(--primary);
+}
+
+.input-methods {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.method-option {
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.method-option.selected {
+    border-color: var(--primary);
+    background: #eef2ff;
+}
+
+.method-option small {
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.method-option input {
+    accent-color: var(--primary);
+    align-self: flex-start;
+}
+
+.upload-zone {
+    border: 2px dashed #a5b4fc;
+    border-radius: 12px;
+    background: #f8faff;
+    padding: 40px 20px;
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.upload-zone input {
+    max-width: 100%;
+    margin: 20px 0;
+}
+
+.syllabus-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.syllabus-stats p {
+    color: var(--muted);
+}
+
+.success-text {
+    color: var(--success);
+}
+
+.analysis-card {
+    margin-top: 25px;
+}
+
+.analysis-card button {
+    margin-top: 20px;
+}
+
+.extracted-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: Arial, sans-serif;
+    line-height: 1.8;
+    font-size: 14px;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 8px;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 768px) {
+
+    .syllabus-stats {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .input-methods {
+        grid-template-columns: 1fr;
+    }
+
+}

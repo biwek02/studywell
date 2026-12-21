@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}AI Syllabus | StudyAI{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/syllabus.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+
+    <div>
+        <h1>AI Syllabus</h1>
+
+        <p class="subtitle">
+            Manage your academic information.
+        </p>
+    </div>
+
+    <a class="btn btn-primary"
+       href="{{ url_for('syllabus.upload') }}">
+        + Add Academic Information
+    </a>
+
+</header>
+
+<div class="syllabus-grid">
+
+    {% for syllabus in syllabi %}
+
+    <article class="card syllabus-card">
+
+        <span class="file-icon">
+            {{ "PDF" if syllabus.stored_filename else "TEXT" }}
+        </span>
+
+        <h2>{{ syllabus.course.name }}</h2>
+
+        <p>{{ syllabus.course.code }}</p>
+
+        <p class="filename">
+            {{ syllabus.filename }}
+        </p>
+
+        <span class="status">
+            {{ syllabus.analysis_status | title }}
+        </span>
+
+        <p class="subtitle">
+            Added:
+            {{ syllabus.uploaded_at.strftime('%b %d, %Y') }}
+        </p>
+
+        <div class="syllabus-actions">
+
+            <a class="btn btn-primary"
+               href="{{ url_for('syllabus.detail', syllabus_id=syllabus.id) }}">
+                View Details
+            </a>
+
+            <form method="POST"
+                  action="{{ url_for('syllabus.delete', syllabus_id=syllabus.id) }}"
+                  onsubmit="return confirm('Delete this academic information?')">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="btn btn-danger">
+                    Delete
+                </button>
+
+            </form>
+
+        </div>
+
+    </article>
+
+    {% else %}
+
+    <div class="card empty-state">
+
+        <h2>No academic information yet</h2>
+
+        <p>Upload a PDF or enter your syllabus manually.</p>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('syllabus.upload') }}">
+            Get Started
+        </a>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

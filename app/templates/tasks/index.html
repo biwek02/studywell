@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Tasks{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/analysis.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/priority.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>Academic Tasks</h1>
+
+        <p class="subtitle">
+            Manage and prioritize your academic workload.
+        </p>
+
+    </div>
+
+    <div class="priority-actions">
+
+        <form method="POST"
+              action="{{ url_for('tasks.refresh_priorities') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button class="btn btn-primary"
+                    type="submit">
+
+                Recalculate AI Priorities
+
+            </button>
+
+        </form>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('syllabus.upload') }}">
+
+            + Academic Information
+
+        </a>
+
+    </div>
+
+</div>
+
+<div class="priority-stats">
+
+    <div class="card priority-stat">
+        <span>Total Tasks</span>
+        <h2>{{ tasks | length }}</h2>
+    </div>
+
+    <div class="card priority-stat">
+        <span>Pending Tasks</span>
+        <h2>{{ pending_count }}</h2>
+    </div>
+
+    <div class="card priority-stat">
+        <span>Completed</span>
+        <h2>{{ completed_count }}</h2>
+    </div>
+
+    <div class="card priority-stat">
+        <span>Critical Tasks</span>
+        <h2 class="critical-number">
+            {{ critical_count }}
+        </h2>
+    </div>
+
+    <div class="card priority-stat">
+        <span>Remaining Hours</span>
+        <h2>
+            {{ (total_minutes / 60) | round(1) }}
+        </h2>
+    </div>
+
+</div>
+
+<div class="card priority-explanation">
+
+    <h3>Intelligent Priority Engine</h3>
+
+    <p>
+        StudyAI evaluates your deadlines, course difficulty,
+        task importance, remaining workload and progress
+        to determine what you should study first.
+    </p>
+
+</div>
+
+<div class="card">
+
+    <h2>Prioritized Academic Tasks</h2>
+
+    {% if tasks %}
+
+    <div class="task-table-wrapper">
+
+        <table class="task-table">
+
+            <thead>
+
+                <tr>
+                    <th>Task</th>
+                    <th>Course</th>
+                    <th>Category</th>
+                    <th>Deadline</th>
+                    <th>Remaining</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for task in tasks %}
+
+                {% set level = get_task_priority_label(task) %}
+
+                <tr>
+
+                    <td>
+                        <strong>{{ task.title }}</strong>
+                    </td>
+
+                    <td>{{ task.course.code }}</td>
+
+                    <td>
+                        {{ task.task_type | title }}
+                    </td>
+
+                    <td>
+
+                        {% if task.due_date %}
+
+                            {{ task.due_date.strftime('%b %d, %Y') }}
+
+                        {% else %}
+
+                            Not specified
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ task.remaining_minutes }} min
+                    </td>
+
+                    <td>
+
+                        <span class="priority-label priority-{{ level | lower }}">
+
+                            {{ level }}
+
+                        </span>
+
+                        <small class="priority-score">
+
+                            {{ task.priority | round(1) }}/100
+
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        {% if task.completed %}
+
+                            Completed
+
+                        {% else %}
+
+                            Pending
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+
+        <h3>No Academic Tasks</h3>
+
+        <p>
+            Add and analyze your academic information
+            to generate study tasks.
+        </p>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('syllabus.upload') }}">
+
+            Add Academic Information
+
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

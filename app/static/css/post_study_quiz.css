@@ -1,0 +1,130 @@
+.post-study-quiz {
+    padding: 25px;
+    margin: 25px 0;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.post-study-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 20px;
+}
+
+.post-study-quiz h2 {
+    margin: 18px 0 10px;
+    color: #1e293b;
+}
+
+.post-study-quiz p {
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.post-study-topic {
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 10px;
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+}
+
+.post-study-topic span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.post-study-topic h3 {
+    margin: 8px 0;
+    color: #1d4ed8;
+}
+
+.post-study-topic p {
+    margin: 5px 0;
+}
+
+.post-study-topic small {
+    color: #475569;
+}
+
+.post-study-benefits {
+    margin: 20px 0;
+}
+
+.post-study-benefits ul {
+    padding-left: 20px;
+    color: #475569;
+    line-height: 1.9;
+}
+
+.post-study-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 22px 0;
+}
+
+.post-study-note {
+    font-size: 13px;
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+
+    .post-study-quiz {
+        padding: 18px;
+    }
+
+    .post-study-actions {
+        flex-direction: column;
+    }
+
+    .post-study-actions .btn {
+        width: 100%;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+}
+/* Topic-Specific Quiz Recommendations */
+
+.recommended-quiz {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 18px 0;
+}
+
+.recommended-quiz h3 {
+    color: #1e293b;
+    margin: 0 0 12px;
+}
+
+.recommended-quiz p {
+    margin: 10px 0 18px;
+}
+
+.recommended-quiz form {
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+
+    .recommended-quiz {
+        padding: 15px;
+    }
+
+    .recommended-quiz .btn {
+        width: 100%;
+        text-align: center;
+    }
+
+}

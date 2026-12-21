@@ -1,0 +1,44 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Private databases
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Database backups and private uploads
+backups/
+uploads/
+
+# Local dependency snapshot
+requirements-local.txt
+
+# Temporary files
+*.pycode
+*.tmp
+*.log
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Test coverage
+.coverage
+htmlcov/

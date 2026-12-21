@@ -1,0 +1,168 @@
+{% if session.status == "completed" %}
+
+<div class="card post-study-quiz">
+
+    <span class="post-study-badge">
+
+        Optional AI Practice
+
+    </span>
+
+    <h2>Test What You Just Learned</h2>
+
+    <p>
+
+        Strengthen your understanding with personalized
+        practice questions.
+
+    </p>
+
+    <div class="post-study-topic">
+
+        <span>Completed Study Session</span>
+
+        <h3>{{ session.task.title }}</h3>
+
+        <p>{{ session.task.course.name }}</p>
+
+        <small>
+
+            {{ session.actual_minutes or 0 }}
+            minutes studied
+
+        </small>
+
+    </div>
+
+    {% if quiz_recommendation.available %}
+
+        {% for recommendation in quiz_recommendation.recommendations %}
+
+        <div class="recommended-quiz">
+
+            <h3>{{ recommendation.topic_title }}</h3>
+
+            {% if recommendation.existing_quiz %}
+
+                <p>
+
+                    You already have a practice quiz
+                    for this topic.
+
+                </p>
+
+                <a class="btn btn-primary"
+                   href="{{ url_for('quizzes.detail',
+                           quiz_id=recommendation.quiz_id) }}">
+
+                    {% if recommendation.quiz_status == "in_progress" %}
+
+                        Continue Quiz
+
+                    {% else %}
+
+                        Open Practice Quiz
+
+                    {% endif %}
+
+                </a>
+
+            {% else %}
+
+                <p>
+
+                    Generate five practice questions based
+                    on your learning materials.
+
+                </p>
+
+                <form method="POST"
+                      action="{{ url_for('quizzes.generate') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="topic_id"
+                           value="{{ recommendation.topic_id }}">
+
+                    <input type="hidden"
+                           name="question_count"
+                           value="{{ recommendation.suggested_question_count }}">
+
+                    <input type="hidden"
+                           name="question_types"
+                           value="multiple_choice">
+
+                    <input type="hidden"
+                           name="question_types"
+                           value="true_false">
+
+                    <input type="hidden"
+                           name="question_types"
+                           value="fill_blank">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Generate AI Quiz
+
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="subtitle">
+
+            {{ quiz_recommendation.message }}
+
+        </p>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('quizzes.index',
+                            course_id=session.task.course_id) }}">
+
+            Explore Practice Quizzes
+
+        </a>
+
+    {% endif %}
+
+    <div class="post-study-actions">
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('quizzes.index', status='saved') }}">
+
+            Saved Quizzes
+
+        </a>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('schedule.index') }}">
+
+            Skip for Now
+
+        </a>
+
+    </div>
+
+    <p class="post-study-note">
+
+        Practice quizzes are optional.
+
+        Skipping a quiz does not affect your completed
+        study session or reward eligibility.
+
+    </p>
+
+</div>
+
+{% endif %}

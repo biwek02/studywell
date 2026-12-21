@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}My Availability{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/availability.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+        <h1>My Availability</h1>
+        <p class="subtitle">
+            Manage your weekly study hours.
+        </p>
+    </div>
+
+    <a class="btn btn-primary"
+       href="{{ url_for('availability.add') }}">
+        + Add Time Slot
+    </a>
+
+</div>
+
+<div class="availability-stats">
+
+    <div class="card availability-stat">
+        <span>Weekly Study Hours</span>
+        <h2>{{ weekly_hours }}h</h2>
+    </div>
+
+    <div class="card availability-stat">
+        <span>Available Days</span>
+        <h2>{{ active_days }}/7</h2>
+    </div>
+
+    <div class="card availability-stat">
+        <span>Time Slots</span>
+        <h2>{{ total_slots }}</h2>
+    </div>
+
+</div>
+
+<div class="card availability-info">
+
+    <h3>Intelligent Scheduling</h3>
+
+    <p>
+        Add the hours when you are free to study.
+        StudyAI will use these time slots to generate
+        your personalized academic schedule.
+    </p>
+
+</div>
+
+<div class="weekly-grid">
+
+    {% for day in range(7) %}
+
+    <div class="card day-card">
+
+        <div class="day-heading">
+
+            <h3>{{ days[day] }}</h3>
+
+            <span>
+                {{ weekly[day] | length }} slots
+            </span>
+
+        </div>
+
+        {% for slot in weekly[day] %}
+
+        <div class="time-slot">
+
+            <div>
+
+                <strong>
+                    {{ slot.start_time.strftime('%I:%M %p') }}
+                    -
+                    {{ slot.end_time.strftime('%I:%M %p') }}
+                </strong>
+
+                <small>
+                    {{ calculate_slot_minutes(slot) }} minutes
+                </small>
+
+            </div>
+
+            <div class="slot-actions">
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for('availability.edit',
+                   slot_id=slot.id) }}">
+                    Edit
+                </a>
+
+                <form method="POST"
+                      action="{{ url_for('availability.delete',
+                      slot_id=slot.id) }}"
+                      onsubmit="return confirm('Remove this time slot?')">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="btn btn-danger"
+                            type="submit">
+                        Delete
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <p class="no-slots">
+            No study availability.
+        </p>
+
+        {% endfor %}
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

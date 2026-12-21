@@ -1,0 +1,270 @@
+.schedule-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.schedule-stat span {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.schedule-stat h2 {
+    color: var(--primary);
+    font-size: 30px;
+    margin: 10px 0 0;
+}
+
+.schedule-generator {
+    margin-bottom: 24px;
+}
+
+.schedule-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin: 24px 0;
+}
+
+.schedule-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.schedule-field select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--text);
+    font-size: 14px;
+}
+
+.schedule-field select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.schedule-note {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 16px;
+    line-height: 1.6;
+}
+
+.schedule-day {
+    margin-bottom: 20px;
+}
+
+.schedule-day-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.schedule-day-heading h2 {
+    font-size: 19px;
+}
+
+.schedule-day-heading span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.schedule-session {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px;
+    background: #eef2ff;
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.session-time {
+    min-width: 95px;
+}
+
+.session-time strong,
+.session-time small {
+    display: block;
+}
+
+.session-time small {
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+.session-information {
+    flex: 1;
+}
+
+.session-information h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+}
+
+.session-information p {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+.session-priority {
+    display: block;
+    margin-top: 8px;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.session-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.status-completed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-active,
+.status-in_progress {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-missed {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-paused {
+    background: #fef3c7;
+    color: #a16207;
+}
+
+.schedule-break {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px;
+    margin-bottom: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+
+    .schedule-stats,
+    .schedule-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .schedule-session {
+        flex-wrap: wrap;
+    }
+
+    .schedule-day-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+}
+.reschedule-notification {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+}
+
+.reschedule-notification[hidden] {
+    display: none !important;
+}
+
+.reschedule-notification.processing {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    color: #4338ca;
+}
+
+.reschedule-notification.success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+}
+
+.reschedule-notification.warning {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.reschedule-notification.error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.reschedule-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.7);
+    font-size: 27px;
+    flex-shrink: 0;
+}
+
+.reschedule-notification strong {
+    font-size: 15px;
+}
+
+.reschedule-notification p {
+    margin: 5px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.processing .reschedule-icon {
+    animation: rescheduleSpin 1.5s linear infinite;
+}
+
+@keyframes rescheduleSpin {
+
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .reschedule-notification {
+        padding: 15px;
+        gap: 12px;
+    }
+
+}

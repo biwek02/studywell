@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}AI Analysis | StudyAI{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/analysis.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+
+    <div>
+
+        <h1>AI Academic Analysis</h1>
+
+        <p class="subtitle">
+            {{ syllabus.course.code }} —
+            {{ syllabus.course.name }}
+        </p>
+
+    </div>
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('syllabus.detail', syllabus_id=syllabus.id) }}">
+        Back
+    </a>
+
+</header>
+
+<div class="card analysis-panel">
+
+    <h2>Analyze Academic Information</h2>
+
+    <p class="subtitle">
+        Identify examinations, assignments,
+        deadlines and study topics.
+    </p>
+
+    <form method="POST" class="analysis-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label for="academic-year">
+            Academic Year
+        </label>
+
+        <input type="number"
+               id="academic-year"
+               name="academic_year"
+               min="1900"
+               max="2100"
+               placeholder="Example: 2027"
+               value="{{ academic_year }}">
+
+        <p class="subtitle">
+            Optional. Used when a deadline does
+            not include a year.
+        </p>
+
+        <button type="submit"
+                class="btn btn-primary">
+            Run AI Analysis
+        </button>
+
+    </form>
+
+</div>
+
+{% if result %}
+
+<div class="analysis-stats">
+
+    <div class="card">
+        <p>Detected Tasks</p>
+        <h2 id="task-count">
+            {{ result.summary.total_tasks }}
+        </h2>
+    </div>
+
+    <div class="card">
+        <p>Detected Topics</p>
+        <h2>{{ result.summary.total_topics }}</h2>
+    </div>
+
+    <div class="card">
+        <p>Study Minutes</p>
+        <h2 id="total-minutes">
+            {{ result.summary.total_minutes }}
+        </h2>
+    </div>
+
+    <div class="card">
+        <p>Analysis Engine</p>
+        <h3>{{ result.engine }}</h3>
+    </div>
+
+</div>
+
+<div class="card analysis-panel">
+
+    <h2>Review Detected Tasks</h2>
+
+    <p class="subtitle">
+        Review all dates, categories and study
+        durations before confirming.
+    </p>
+
+    <form method="POST"
+          id="confirmation-form"
+          action="{{ url_for('syllabus.confirm', syllabus_id=syllabus.id) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="tasks_json"
+               id="tasks-json">
+
+        <div id="task-list"></div>
+
+        <button type="button"
+                class="btn btn-secondary"
+                id="add-task">
+
+            + Add Missing Task
+
+        </button>
+
+        <div class="confirmation-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                Confirm Tasks & Save
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+<div class="card analysis-panel">
+
+    <h2>Detected Academic Topics</h2>
+
+    <div class="topic-list">
+
+        {% for topic in result.topics %}
+
+        <span class="topic-tag">
+            {{ topic }}
+        </span>
+
+        {% else %}
+
+        <p>No specific topics detected.</p>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<script type="application/json"
+        id="analysis-data">
+    {{ result.tasks | tojson }}
+</script>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/analysis.js') }}">
+</script>
+
+{% endblock %}

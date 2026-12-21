@@ -1,0 +1,567 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Results{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/quizzes.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/quiz_results.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>Quiz Results</h1>
+
+        <p class="subtitle">
+
+            {{ result.quiz_title }}
+
+            · Attempt {{ result.attempt_number }}
+
+        </p>
+
+    </div>
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('quizzes.index') }}">
+
+        All Quizzes
+
+    </a>
+
+</div>
+
+<div class="card results-overview">
+
+    <div class="results-score-container">
+
+        <div class="results-score-ring
+                    {% if result.passed %}
+                        results-passed
+                    {% else %}
+                        results-needs-review
+                    {% endif %}"
+             style="--score: {{ result.score }}%;">
+
+            <div class="results-score-inner">
+
+                <h1>{{ result.score | round(1) }}%</h1>
+
+                <span>Final Score</span>
+
+            </div>
+
+        </div>
+
+        {% if result.passed %}
+
+            <span class="result-badge result-success">
+
+                Passed
+
+            </span>
+
+        {% else %}
+
+            <span class="result-badge result-warning">
+
+                Needs More Practice
+
+            </span>
+
+        {% endif %}
+
+    </div>
+
+    <div class="results-summary">
+
+        <h2>
+
+            {{ result.performance
+               | replace('_', ' ')
+               | title }}
+
+        </h2>
+
+        <p>
+
+            {{ result.performance_message }}
+
+        </p>
+
+        <div class="results-details">
+
+            <p>
+
+                <strong>Learning Topic:</strong>
+
+                {{ result.topic_title }}
+
+            </p>
+
+            <p>
+
+                <strong>Passing Score:</strong>
+
+                {{ result.passing_score }}%
+
+            </p>
+
+            <p>
+
+                <strong>Time Spent:</strong>
+
+                {{ result.time_spent_seconds // 60 }}m
+
+                {{ result.time_spent_seconds % 60 }}s
+
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="results-stat-grid">
+
+    <div class="card result-stat correct-stat">
+
+        <span>Correct Answers</span>
+
+        <h2>{{ result.correct_count }}</h2>
+
+    </div>
+
+    <div class="card result-stat incorrect-stat">
+
+        <span>Incorrect Answers</span>
+
+        <h2>{{ result.incorrect_count }}</h2>
+
+    </div>
+
+    <div class="card result-stat unanswered-stat">
+
+        <span>Unanswered Questions</span>
+
+        <h2>{{ result.unanswered_count }}</h2>
+
+    </div>
+
+    <div class="card result-stat points-stat">
+
+        <span>Points Earned</span>
+
+        <h2>
+
+            {{ result.earned_points | round(2) }}
+
+            /
+
+            {{ result.total_points | round(2) }}
+
+        </h2>
+
+    </div>
+
+</div>
+
+<div class="card results-distribution">
+
+    <h2>Answer Distribution</h2>
+
+    {% if result.total_questions > 0 %}
+
+        {% set correct_percentage = (
+            result.correct_count /
+            result.total_questions * 100
+        ) %}
+
+        {% set incorrect_percentage = (
+            result.incorrect_count /
+            result.total_questions * 100
+        ) %}
+
+        {% set unanswered_percentage = (
+            result.unanswered_count /
+            result.total_questions * 100
+        ) %}
+
+    {% else %}
+
+        {% set correct_percentage = 0 %}
+        {% set incorrect_percentage = 0 %}
+        {% set unanswered_percentage = 0 %}
+
+    {% endif %}
+
+    <div class="results-distribution-bar">
+
+        <div class="distribution-correct"
+             style="width: {{ correct_percentage }}%">
+
+        </div>
+
+        <div class="distribution-incorrect"
+             style="width: {{ incorrect_percentage }}%">
+
+        </div>
+
+        <div class="distribution-unanswered"
+             style="width: {{ unanswered_percentage }}%">
+
+        </div>
+
+    </div>
+
+    <div class="distribution-legend">
+
+        <span>
+
+            <i class="legend-dot correct-dot"></i>
+
+            Correct: {{ correct_percentage | round(1) }}%
+
+        </span>
+
+        <span>
+
+            <i class="legend-dot incorrect-dot"></i>
+
+            Incorrect: {{ incorrect_percentage | round(1) }}%
+
+        </span>
+
+        <span>
+
+            <i class="legend-dot unanswered-dot"></i>
+
+            Unanswered: {{ unanswered_percentage | round(1) }}%
+
+        </span>
+
+    </div>
+
+</div>
+
+<div class="page-header">
+
+    <div>
+
+        <h2>Review Your Answers</h2>
+
+        <p class="subtitle">
+
+            Understand your mistakes and review
+            important concepts.
+
+        </p>
+
+    </div>
+
+</div>
+
+{% for question in result.question_results %}
+
+<div class="card result-question
+            {% if not question.is_answered %}
+                question-unanswered
+            {% elif question.is_correct %}
+                question-correct
+            {% else %}
+                question-incorrect
+            {% endif %}">
+
+    <div class="result-question-heading">
+
+        <strong>
+
+            Question {{ question.question_number }}
+
+        </strong>
+
+        {% if not question.is_answered %}
+
+            <span class="result-badge result-neutral">
+
+                Unanswered
+
+            </span>
+
+        {% elif question.is_correct %}
+
+            <span class="result-badge result-success">
+
+                Correct
+
+            </span>
+
+        {% else %}
+
+            <span class="result-badge result-error">
+
+                Incorrect
+
+            </span>
+
+        {% endif %}
+
+    </div>
+
+    <h3>{{ question.question_text }}</h3>
+
+    <p class="result-question-type">
+
+        {{ question.question_type
+           | replace('_', ' ')
+           | title }}
+
+    </p>
+
+    <div class="result-answer student-answer">
+
+        <strong>Your Answer</strong>
+
+        <p>
+
+            {{ question.student_answer or "Not answered" }}
+
+        </p>
+
+    </div>
+
+    <div class="result-answer correct-answer">
+
+        <strong>Correct Answer</strong>
+
+        <p>
+
+            {{ question.correct_answer }}
+
+        </p>
+
+    </div>
+
+    {% if question.explanation %}
+
+    <div class="result-explanation">
+
+        <h4>Explanation</h4>
+
+        <p>
+
+            {{ question.explanation }}
+
+        </p>
+
+    </div>
+
+    {% endif %}
+
+    {% if question.concept %}
+
+    <div class="result-concept">
+
+        <strong>Concept:</strong>
+
+        {{ question.concept }}
+
+    </div>
+
+    {% endif %}
+
+    <div class="result-question-footer">
+
+        <span>
+
+            {{ question.feedback or "" }}
+
+        </span>
+
+        <strong>
+
+            {{ question.earned_points }}
+
+            /
+
+            {{ question.max_points }} points
+
+        </strong>
+
+    </div>
+
+</div>
+
+{% endfor %}
+
+{% if result.incorrect_count > 0
+      or result.unanswered_count > 0 %}
+
+<div class="card results-revision">
+
+    <h2>Recommended Concepts to Review</h2>
+
+    <p class="subtitle">
+
+        Revisit the concepts associated with questions
+        you answered incorrectly or left unanswered.
+
+    </p>
+
+    {% set review_concepts = [] %}
+
+    {% for question in result.question_results %}
+
+        {% if not question.is_correct
+              and question.concept
+              and question.concept not in review_concepts %}
+
+            {% set ignored = review_concepts.append(
+                question.concept
+            ) %}
+
+        {% endif %}
+
+    {% endfor %}
+
+    {% if review_concepts %}
+
+        <ul>
+
+            {% for concept in review_concepts %}
+
+            <li>{{ concept }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+    {% else %}
+
+        <p>
+
+            Review the incorrect and unanswered questions above.
+
+        </p>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
+{% if result.incorrect_count > 0
+      or result.unanswered_count > 0 %}
+
+<div class="card adaptive-revision">
+
+    <h2>Personalized Revision Plan</h2>
+
+    <p class="subtitle">
+
+        Analyze your recent quiz performance and create
+        additional study tasks for difficult concepts.
+
+    </p>
+
+    <div class="revision-feature-list">
+
+        <p>✓ Identify concepts that require further practice</p>
+
+        <p>✓ Estimate appropriate revision durations</p>
+
+        <p>✓ Prioritize difficult learning topics</p>
+
+        <p>✓ Avoid duplicate unfinished revision tasks</p>
+
+    </div>
+
+    <form method="POST"
+          action="{{ url_for(
+              'quizzes.revision',
+              attempt_id=result.attempt_id
+          ) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label class="revision-schedule-option">
+
+            <input type="checkbox"
+                   name="regenerate_schedule"
+                   value="yes">
+
+            Automatically regenerate my study schedule
+
+        </label>
+
+        <p class="subtitle">
+
+            Regenerating replaces pending sessions using
+            the default scheduling preferences.
+
+        </p>
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            Generate Personalized Revision Tasks
+
+        </button>
+
+    </form>
+
+</div>
+
+{% endif %}
+
+<div class="card results-actions">
+
+    <h2>Continue Learning</h2>
+
+    <div class="quiz-actions">
+
+        <a class="btn btn-primary"
+           href="{{ url_for('quizzes.detail',
+                            quiz_id=result.quiz_id) }}">
+
+            Quiz Overview
+
+        </a>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('quizzes.history',
+                            quiz_id=result.quiz_id) }}">
+
+            Attempt History
+
+        </a>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('schedule.index') }}">
+
+            Back to Study Schedule
+
+        </a>
+
+    </div>
+
+    <p class="quiz-note">
+
+        Your quiz performance does not affect
+        your earned study rewards.
+
+    </p>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz_data.quiz_title }}{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/quizzes.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="quiz-attempt-page"
+     id="quiz-attempt"
+     data-attempt-id="{{ quiz_data.attempt_id }}"
+     data-answer-url="{{ url_for('quizzes.answer',
+                                attempt_id=quiz_data.attempt_id) }}"
+     data-submit-url="{{ url_for('quizzes.submit',
+                                attempt_id=quiz_data.attempt_id) }}">
+    <input type="hidden"
+           id="quiz-csrf-token"
+           value="{{ csrf_token() }}">
+
+    <div class="page-header">
+
+        <div>
+
+            <h1>{{ quiz_data.quiz_title }}</h1>
+
+            <p class="subtitle">
+
+                {{ quiz_data.topic_title }}
+
+                · Attempt {{ quiz_data.attempt_number }}
+
+            </p>
+
+        </div>
+
+        <span class="optional-badge">
+
+            Optional Practice
+
+        </span>
+
+    </div>
+
+    <div class="card quiz-progress-card">
+
+        <div class="quiz-progress-heading">
+
+            <div>
+
+                <h3>Quiz Progress</h3>
+
+                <p id="answered-count">
+
+                    {{ quiz_data.answered_questions }}
+                    of
+                    {{ quiz_data.total_questions }}
+                    answered
+
+                </p>
+
+            </div>
+
+            <strong id="progress-percentage">
+
+                {{ quiz_data.progress_percentage }}%
+
+            </strong>
+
+        </div>
+
+        <div class="quiz-progress-track">
+
+            <div class="quiz-progress-fill"
+                 id="quiz-progress-fill"
+                 style="width: {{ quiz_data.progress_percentage }}%">
+
+            </div>
+
+        </div>
+
+        <p id="answer-save-status"
+            class="answer-save-status"
+            role="status">
+
+            Your answers are saved automatically.
+
+        </p>
+
+        </div>
+
+    <div class="quiz-question-navigation card">
+
+        <h3>Questions</h3>
+
+        <div class="question-number-grid">
+
+            {% for question in quiz_data.questions %}
+
+            <a href="#question-{{ question.id }}"
+               class="question-number
+               {% if question.student_answer is not none
+                     and question.student_answer != '' %}
+                   answered
+               {% endif %}"
+               id="navigation-{{ question.id }}">
+
+                {{ question.question_number }}
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    {% for question in quiz_data.questions %}
+
+    <div class="card quiz-question"
+         id="question-{{ question.id }}"
+         data-question-id="{{ question.id }}"
+         data-question-type="{{ question.question_type }}">
+
+        <div class="quiz-question-header">
+
+            <span class="question-label">
+
+                Question {{ question.question_number }}
+
+            </span>
+
+            <span class="question-type-badge">
+
+                {{ question.question_type
+                   | replace('_', ' ')
+                   | title }}
+
+            </span>
+
+        </div>
+
+        <h3 class="question-text">
+
+            {{ question.question_text }}
+
+        </h3>
+
+        <p class="question-points">
+
+            {{ question.points }} point(s)
+
+        </p>
+
+        <!-- Multiple Choice -->
+
+        {% if question.question_type == "multiple_choice" %}
+
+        <div class="quiz-options">
+
+            {% for option in question.options %}
+
+            <label class="quiz-option">
+
+                <input type="radio"
+                       name="question_{{ question.id }}"
+                       value="{{ option }}"
+                       class="quiz-answer"
+                       data-question-id="{{ question.id }}"
+                       {% if question.student_answer == option %}
+                           checked
+                       {% endif %}>
+
+                <span>{{ option }}</span>
+
+            </label>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- True or False -->
+
+        {% elif question.question_type == "true_false" %}
+
+        <div class="quiz-options">
+
+            {% for option in ["True", "False"] %}
+
+            <label class="quiz-option">
+
+                <input type="radio"
+                       name="question_{{ question.id }}"
+                       value="{{ option }}"
+                       class="quiz-answer"
+                       data-question-id="{{ question.id }}"
+                       {% if question.student_answer == option %}
+                           checked
+                       {% endif %}>
+
+                <span>{{ option }}</span>
+
+            </label>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- Fill in the Blank -->
+
+        {% elif question.question_type == "fill_blank" %}
+
+        <div class="quiz-text-answer">
+
+            <label for="answer-{{ question.id }}">
+
+                Your Answer
+
+            </label>
+
+            <input type="text"
+                   id="answer-{{ question.id }}"
+                   name="question_{{ question.id }}"
+                   class="quiz-answer"
+                   data-question-id="{{ question.id }}"
+                   value="{{ question.student_answer or '' }}"
+                   placeholder="Type your answer here..."
+                   autocomplete="off">
+
+        </div>
+
+        {% else %}
+
+        <p>Unsupported question type.</p>
+
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+    <div class="card quiz-attempt-footer">
+
+        <h3>Finish Your Practice</h3>
+
+        <p class="subtitle">
+
+            Quiz submission and grading will be available
+            after the evaluation system is connected.
+
+        </p>
+
+        <div class="quiz-actions">
+
+            <button type="button"
+                    id="submit-quiz"
+                    class="btn btn-primary">
+                    
+
+                Submit Quiz
+
+            </button>
+
+            <a class="btn btn-secondary"
+                id="save-exit-quiz"
+                href="{{ url_for('quizzes.detail',
+                                    quiz_id=quiz_data.quiz_id) }}">
+
+                    Save &amp; Exit
+
+            </a>
+
+            <button type="button"
+                    id="retry-save"
+                    class="btn btn-secondary"
+                    hidden>
+
+                Retry Saving
+
+            </button>
+
+            <form method="POST"
+                  action="{{ url_for('quizzes.abandon',
+                                     attempt_id=quiz_data.attempt_id) }}"
+                  onsubmit="return confirm('Abandon this quiz attempt?');">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="btn btn-danger">
+
+                    Abandon Attempt
+
+                </button>
+
+            </form>
+
+        </div>
+
+        <p class="quiz-note">
+
+            Practice quizzes do not affect your study rewards.
+
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static',
+                       filename='js/quiz_attempt.js') }}"
+        defer></script>
+
+{% endblock %}

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {{ "Create Account" if mode == "register" else "Sign In" }}
+        — StudyAI
+    </title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
+
+</head>
+
+<body>
+
+    <div class="auth-card">
+
+        <div class="auth-brand">
+
+            <h1>StudyAI</h1>
+
+            <p>Smart Study Management</p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="auth-alert {{ category }}"
+                     role="alert">
+
+                    {{ message }}
+
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+
+        <!-- AUTHENTICATION HEADING -->
+
+        {% if mode == "register" %}
+
+            <h2>Create Account</h2>
+
+            <p class="auth-subtitle">
+
+                Create your personalized study workspace.
+
+            </p>
+
+        {% else %}
+
+            <h2>Welcome Back</h2>
+
+            <p class="auth-subtitle">
+
+                Sign in to your study workspace.
+
+            </p>
+
+        {% endif %}
+
+
+        <!-- AUTHENTICATION FORM -->
+
+        <form method="POST"
+              action="{{ url_for('auth.register') if mode == 'register' else url_for('auth.login') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+
+            <!-- FULL NAME -->
+
+            {% if mode == "register" %}
+
+            <label for="display-name">
+
+                Full Name
+
+            </label>
+
+            <input type="text"
+                   id="display-name"
+                   name="display_name"
+                   placeholder="Enter your full name"
+                   maxlength="100"
+                   autocomplete="name"
+                   required>
+
+            {% endif %}
+
+
+            <!-- USERNAME -->
+
+            <label for="username">
+
+                Username
+
+            </label>
+
+            <input type="text"
+                   id="username"
+                   name="username"
+                   placeholder="Enter your username"
+                   maxlength="32"
+                   autocomplete="username"
+                   required>
+
+
+            <!-- PASSWORD -->
+
+            <label for="password">
+
+                Password
+
+            </label>
+
+            <input type="password"
+                   id="password"
+                   name="password"
+                   placeholder="Enter your password"
+                   maxlength="128"
+                   autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"
+                   {% if mode == "register" %}
+                   minlength="15"
+                   {% endif %}
+                   required>
+
+
+            <!-- CONFIRM PASSWORD -->
+
+            {% if mode == "register" %}
+
+            <small>
+
+                Use at least 15 characters.
+
+            </small>
+
+            <label for="confirm-password">
+
+                Confirm Password
+
+            </label>
+
+            <input type="password"
+                   id="confirm-password"
+                   name="confirm_password"
+                   placeholder="Confirm your password"
+                   minlength="15"
+                   maxlength="128"
+                   autocomplete="new-password"
+                   required>
+
+            {% endif %}
+
+
+            <!-- SUBMIT BUTTON -->
+
+            <button type="submit">
+
+                {% if mode == "register" %}
+
+                    Create Account
+
+                {% else %}
+
+                    Sign In
+
+                {% endif %}
+
+            </button>
+
+        </form>
+
+
+        <!-- SWITCH BETWEEN LOGIN AND REGISTRATION -->
+
+        {% if mode == "register" %}
+
+        <p class="auth-footer">
+
+            Already have an account?
+
+            <a href="{{ url_for('auth.login') }}">
+
+                Sign In
+
+            </a>
+
+        </p>
+
+        {% elif registration_open %}
+
+        <p class="auth-footer">
+
+            Don't have an account?
+
+            <a href="{{ url_for('auth.register') }}">
+
+                Create Account
+
+            </a>
+
+        </p>
+
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>

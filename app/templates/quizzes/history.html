@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Attempt History{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/quizzes.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>Quiz Attempt History</h1>
+
+        <p class="subtitle">
+
+            {{ quiz.title }}
+
+            · {{ quiz.topic.title }}
+
+        </p>
+
+    </div>
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('quizzes.detail', quiz_id=quiz.id) }}">
+
+        Back to Quiz
+
+    </a>
+
+</div>
+
+<div class="quiz-stats">
+
+    <div class="card quiz-stat">
+
+        <span>Total Attempts</span>
+
+        <h2>{{ quiz.attempt_count }}</h2>
+
+    </div>
+
+    <div class="card quiz-stat">
+
+        <span>Best Score</span>
+
+        <h2>
+
+            {% if quiz.best_score is not none %}
+
+                {{ quiz.best_score | round(1) }}%
+
+            {% else %}
+
+                —
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+    <div class="card quiz-stat">
+
+        <span>Average Score</span>
+
+        <h2>
+
+            {% if quiz.average_score is not none %}
+
+                {{ quiz.average_score | round(1) }}%
+
+            {% else %}
+
+                —
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+    <div class="card quiz-stat">
+
+        <span>Latest Score</span>
+
+        <h2>
+
+            {% if quiz.latest_score is not none %}
+
+                {{ quiz.latest_score | round(1) }}%
+
+            {% else %}
+
+                —
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+</div>
+
+<div class="card quiz-history">
+
+    <div class="quiz-list-heading">
+
+        <h2>All Attempts</h2>
+
+        <span class="optional-badge">
+
+            Optional Practice
+
+        </span>
+
+    </div>
+
+    {% if attempts %}
+
+    <div class="quiz-history-table-wrapper">
+
+        <table class="quiz-history-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Attempt</th>
+
+                    <th>Date</th>
+
+                    <th>Answered</th>
+
+                    <th>Duration</th>
+
+                    <th>Score</th>
+
+                    <th>Status</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for attempt in attempts %}
+
+                <tr>
+
+                    <td>
+
+                        <strong>
+
+                            #{{ attempt.attempt_number }}
+
+                        </strong>
+
+                    </td>
+
+                    <td>
+
+                        {% if attempt.started_at %}
+
+                            {{ attempt.started_at.strftime(
+                                '%b %d, %Y'
+                            ) }}
+
+                        {% else %}
+
+                            —
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ attempt.answered_count }}
+
+                        /
+
+                        {{ attempt.total_questions }}
+
+                    </td>
+
+                    <td>
+
+                        {{ attempt.formatted_time }}
+
+                    </td>
+
+                    <td>
+
+                        {% if attempt.score is not none %}
+
+                        <strong class="history-score">
+
+                            {{ attempt.score_display }}
+
+                        </strong>
+
+                        {% else %}
+
+                            —
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if attempt.status == "completed" %}
+
+                            {% if attempt.passed %}
+
+                                <span class="quiz-badge status-completed">
+
+                                    Passed
+
+                                </span>
+
+                            {% elif attempt.score is not none %}
+
+                                <span class="quiz-badge status-failed">
+
+                                    Below Passing Score
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="quiz-badge">
+
+                                    Not Graded
+
+                                </span>
+
+                            {% endif %}
+
+                        {% elif attempt.status == "in_progress" %}
+
+                            <span class="quiz-badge status-in_progress">
+
+                                In Progress
+
+                            </span>
+
+                        {% elif attempt.status == "abandoned" %}
+
+                            <span class="quiz-badge status-abandoned">
+
+                                Abandoned
+
+                            </span>
+
+                        {% else %}
+
+                            <span class="quiz-badge">
+
+                                {{ attempt.status
+                                   | replace('_', ' ')
+                                   | title }}
+
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <!-- Updated attempt actions -->
+
+                    <td>
+
+                        {% if attempt.status == "completed"
+                              and attempt.score is not none %}
+
+                        <a class="btn btn-secondary"
+                           href="{{ url_for(
+                               'quizzes.results',
+                               attempt_id=attempt.id
+                           ) }}">
+
+                            View Results
+
+                        </a>
+
+                        {% elif attempt.status == "in_progress"
+                              and quiz.status == "in_progress" %}
+
+                        <a class="btn btn-primary"
+                           href="{{ url_for(
+                               'quizzes.resume',
+                               quiz_id=quiz.id
+                           ) }}">
+
+                            Continue
+
+                        </a>
+
+                        {% else %}
+
+                            —
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="quiz-empty">
+
+        <h3>No Quiz Attempts Yet</h3>
+
+        <p>
+
+            Complete your first practice quiz to start
+            tracking your learning performance.
+
+        </p>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('quizzes.detail', quiz_id=quiz.id) }}">
+
+            Go to Quiz
+
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<div class="card quiz-history">
+
+    <h2>Score Progress</h2>
+
+    <p class="subtitle">
+
+        Review your performance across graded attempts.
+
+    </p>
+
+    {% set graded_attempts = attempts
+        | rejectattr('score', 'none')
+        | selectattr('status', 'equalto', 'completed')
+        | list %}
+
+    {% for attempt in graded_attempts %}
+
+    <div class="score-progress-item">
+
+        <div class="score-progress-heading">
+
+            <strong>
+
+                Attempt {{ attempt.attempt_number }}
+
+            </strong>
+
+            <span>
+
+                {{ attempt.score | round(1) }}%
+
+            </span>
+
+        </div>
+
+        <div class="quiz-progress-track">
+
+            <div class="quiz-progress-fill
+                        {% if attempt.passed %}
+                            score-passed
+                        {% else %}
+                            score-below-target
+                        {% endif %}"
+                 style="width: {{ attempt.score }}%">
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+    <p class="subtitle">
+
+        Your score progress will appear after
+        your first graded quiz.
+
+    </p>
+
+    {% endfor %}
+
+</div>
+
+{% if quiz.status == "completed" and quiz.can_retake %}
+
+<div class="card quiz-retake-card">
+
+    <h2>Keep Improving</h2>
+
+    <p>
+
+        Retake this quiz to strengthen your understanding.
+
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('quizzes.retake', quiz_id=quiz.id) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            Retake Quiz
+
+        </button>
+
+    </form>
+
+</div>
+
+{% endif %}
+
+{% endblock %}

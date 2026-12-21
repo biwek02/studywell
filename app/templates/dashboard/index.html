@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | StudyAI{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+
+    <div>
+        <h1>Student Dashboard</h1>
+
+        <p class="subtitle">
+            Plan smarter. Stay focused. Achieve more.
+        </p>
+    </div>
+
+    <a href="{{ url_for('courses.add') }}"
+       class="btn btn-primary">
+        + Add Course
+    </a>
+
+</header>
+
+<section class="stats-grid">
+
+    <div class="card stat-card">
+        <p>Total Courses</p>
+        <h2>{{ course_count }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Pending Tasks</p>
+        <h2>{{ pending_tasks }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Study Hours</p>
+        <h2>{{ study_hours }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Rewards Earned</p>
+        <h2>{{ rewards_earned }}</h2>
+    </div>
+
+</section>
+
+<section class="dashboard-section">
+
+    <div class="section-header">
+
+        <h2>My Courses</h2>
+
+        <a href="{{ url_for('courses.index') }}">
+            View all
+        </a>
+
+    </div>
+
+    <div class="card">
+
+        {% for course in courses %}
+
+        {% set total = course.tasks | length %}
+
+        {% set completed = course.tasks
+            | selectattr("completed")
+            | list
+            | length %}
+
+        {% set progress = (
+            (completed / total * 100) | int
+        ) if total else 0 %}
+
+        <div class="dashboard-course">
+
+            <div class="course-heading">
+
+                <div class="course-indicator"
+                     style="background: {{ course.color }}">
+                </div>
+
+                <div class="course-info">
+                    <strong>{{ course.name }}</strong>
+                    <p>{{ course.code }}</p>
+                </div>
+
+                <span>{{ progress }}%</span>
+
+            </div>
+
+            <div class="progress-track">
+
+                <div class="progress-fill"
+                     style="width: {{ progress }}%;
+                            background: {{ course.color }}">
+                </div>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+            <p>You haven't added any courses yet.</p>
+
+            <a class="btn btn-primary"
+               href="{{ url_for('courses.add') }}">
+                Add First Course
+            </a>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<section class="dashboard-section">
+
+    <div class="card">
+
+        <h2>AI Study Recommendations</h2>
+
+        <p class="subtitle">
+            Personalized recommendations will become
+            available after syllabus analysis and
+            smart scheduling are implemented.
+        </p>
+
+    </div>
+
+</section>
+
+<section class="dashboard-section">
+
+    <div class="card">
+
+        <h2>Focus & Rewards</h2>
+
+        <p class="subtitle">
+            Complete focused study sessions to unlock
+            your personalized rewards.
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,403 @@
+/* Results Overview */
+
+.results-overview {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    align-items: center;
+    gap: 35px;
+    padding: 30px;
+    margin-bottom: 25px;
+}
+
+.results-score-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.results-score-ring {
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background: conic-gradient(
+        var(--ring-color) var(--score),
+        #e2e8f0 0
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.results-passed {
+    --ring-color: #16a34a;
+}
+
+.results-needs-review {
+    --ring-color: #f59e0b;
+}
+
+.results-score-inner {
+    width: 165px;
+    height: 165px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.results-score-inner h1 {
+    margin: 0;
+    font-size: 42px;
+    color: #1e293b;
+}
+
+.results-score-inner span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.results-summary p {
+    line-height: 1.7;
+    color: #64748b;
+}
+
+.results-details {
+    margin-top: 20px;
+}
+
+/* Result Badges */
+
+.result-badge {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.result-success {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.result-error {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.result-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.result-neutral {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* Statistics */
+
+.results-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.result-stat {
+    padding: 22px;
+}
+
+.result-stat span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.result-stat h2 {
+    font-size: 30px;
+    margin: 12px 0 0;
+}
+
+.correct-stat h2 {
+    color: #16a34a;
+}
+
+.incorrect-stat h2 {
+    color: #dc2626;
+}
+
+.unanswered-stat h2 {
+    color: #64748b;
+}
+
+.points-stat h2 {
+    color: #2563eb;
+}
+
+/* Answer Distribution */
+
+.results-distribution {
+    padding: 25px;
+    margin-bottom: 25px;
+}
+
+.results-distribution-bar {
+    display: flex;
+    width: 100%;
+    height: 18px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 25px 0;
+}
+
+.distribution-correct {
+    background: #16a34a;
+}
+
+.distribution-incorrect {
+    background: #dc2626;
+}
+
+.distribution-unanswered {
+    background: #94a3b8;
+}
+
+.distribution-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.distribution-legend span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #475569;
+    font-size: 13px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.correct-dot {
+    background: #16a34a;
+}
+
+.incorrect-dot {
+    background: #dc2626;
+}
+
+.unanswered-dot {
+    background: #94a3b8;
+}
+
+/* Individual Question Review */
+
+.result-question {
+    padding: 25px;
+    margin-bottom: 22px;
+    border-left: 4px solid #94a3b8;
+}
+
+.question-correct {
+    border-left-color: #16a34a;
+}
+
+.question-incorrect {
+    border-left-color: #dc2626;
+}
+
+.question-unanswered {
+    border-left-color: #94a3b8;
+}
+
+.result-question-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.result-question h3 {
+    line-height: 1.6;
+}
+
+.result-question-type {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.result-answer {
+    padding: 15px;
+    margin: 15px 0;
+    border-radius: 8px;
+}
+
+.result-answer p {
+    margin: 8px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.student-answer {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+
+.correct-answer {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #166534;
+}
+
+.result-explanation {
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 18px;
+    margin: 20px 0;
+}
+
+.result-explanation h4 {
+    color: #1d4ed8;
+    margin-top: 0;
+}
+
+.result-explanation p {
+    line-height: 1.7;
+}
+
+.result-concept {
+    padding: 12px;
+    border-radius: 8px;
+    background: #f5f3ff;
+    color: #6d28d9;
+    font-size: 13px;
+}
+
+.result-question-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* Revision Recommendations */
+
+.results-revision {
+    padding: 25px;
+    margin: 25px 0;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+}
+
+.results-revision ul {
+    padding-left: 22px;
+    line-height: 2;
+    color: #92400e;
+}
+
+.results-actions {
+    margin: 25px 0;
+    padding: 25px;
+}
+
+/* Responsive Layout */
+
+@media (max-width: 900px) {
+
+    .results-stat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .results-overview {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .results-stat-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .result-question {
+        padding: 18px;
+    }
+
+    .results-summary {
+        text-align: left;
+    }
+
+}
+/* Adaptive Revision Recommendations */
+
+.adaptive-revision {
+    padding: 25px;
+    margin: 25px 0;
+    border: 1px solid #c7d2fe;
+    border-radius: 12px;
+}
+
+.adaptive-revision h2 {
+    color: #4338ca;
+}
+
+.revision-feature-list {
+    background: #f5f3ff;
+    border-radius: 10px;
+    padding: 16px;
+    margin: 20px 0;
+}
+
+.revision-feature-list p {
+    color: #475569;
+    margin: 10px 0;
+    line-height: 1.6;
+}
+
+.revision-schedule-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    margin: 20px 0;
+    cursor: pointer;
+}
+
+.revision-schedule-option input {
+    width: 18px;
+    height: 18px;
+    accent-color: #4f46e5;
+}
+
+.adaptive-revision button {
+    margin-top: 15px;
+}
+
+@media (max-width: 600px) {
+
+    .adaptive-revision {
+        padding: 18px;
+    }
+
+    .adaptive-revision button {
+        width: 100%;
+    }
+
+}

@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Analytics{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/analytics.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>Academic Performance</h1>
+
+        <p class="subtitle">
+
+            Track your study habits, quiz performance
+            and learning progress.
+
+        </p>
+
+    </div>
+
+</div>
+
+<div class="analytics-stats">
+
+    <div class="card analytics-stat">
+
+        <span>Total Study Hours</span>
+
+        <h2>{{ statistics.total_study_hours }}h</h2>
+
+    </div>
+
+    <div class="card analytics-stat">
+
+        <span>Completed Sessions</span>
+
+        <h2>{{ statistics.completed_sessions }}</h2>
+
+    </div>
+
+    <div class="card analytics-stat">
+
+        <span>Task Completion</span>
+
+        <h2>{{ statistics.task_completion_rate }}%</h2>
+
+    </div>
+
+    <div class="card analytics-stat">
+
+        <span>Average Quiz Score</span>
+
+        <h2>
+
+            {% if statistics.average_quiz_score is not none %}
+
+                {{ statistics.average_quiz_score }}%
+
+            {% else %}
+
+                —
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+</div>
+
+
+<!-- Weekly Study Activity -->
+
+<div class="card analytics-section">
+
+    <h2>Weekly Study Activity</h2>
+
+    <p class="subtitle">
+
+        {{ statistics.weekly_study_minutes }}
+        minutes studied in the last seven days (UTC).
+
+    </p>
+
+    {% for day in statistics.weekly_activity %}
+
+    <div class="activity-row">
+
+        <span class="activity-date">
+
+            {{ day.label }}
+
+        </span>
+
+        <div class="analytics-progress-track">
+
+            <div class="analytics-progress-fill"
+                 style="width: {{ day.bar_percentage }}%;">
+
+            </div>
+
+        </div>
+
+        <strong>{{ day.minutes }} min</strong>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- Course Progress -->
+
+<div class="card analytics-section">
+
+    <h2>Course Progress</h2>
+
+    {% for course in statistics.course_statistics %}
+
+    <div class="course-performance">
+
+        <div class="analytics-row">
+
+            <div>
+
+                <h3>
+
+                    {{ course.code }} — {{ course.name }}
+
+                </h3>
+
+                <p class="subtitle">
+
+                    {{ course.completed_tasks }}
+                    of {{ course.total_tasks }} tasks completed
+
+                    · {{ course.study_hours }} study hours
+
+                </p>
+
+            </div>
+
+            <strong>{{ course.completion_rate }}%</strong>
+
+        </div>
+
+        <div class="analytics-progress-track">
+
+            <div class="analytics-progress-fill course-fill"
+                 style="width: {{ course.completion_rate }}%;">
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+    <p>No courses available yet.</p>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- Quiz Performance -->
+
+<div class="card analytics-section">
+
+    <h2>Quiz Performance</h2>
+
+    <div class="analytics-quiz-stats">
+
+        <div>
+
+            <span>Completed Attempts</span>
+
+            <h3>{{ statistics.total_quiz_attempts }}</h3>
+
+        </div>
+
+        <div>
+
+            <span>Pass Rate</span>
+
+            <h3>
+
+                {% if statistics.quiz_pass_rate is not none %}
+
+                    {{ statistics.quiz_pass_rate }}%
+
+                {% else %}
+
+                    —
+
+                {% endif %}
+
+            </h3>
+
+        </div>
+
+    </div>
+
+    <h3>Recent Quiz Results</h3>
+
+    {% for quiz in statistics.recent_quizzes %}
+
+    <div class="analytics-quiz-row">
+
+        <div>
+
+            <strong>{{ quiz.title }}</strong>
+
+            <p>
+
+                Score: {{ quiz.score }}%
+
+            </p>
+
+        </div>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for(
+               'quizzes.results',
+               attempt_id=quiz.attempt_id
+           ) }}">
+
+            View Results
+
+        </a>
+
+    </div>
+
+    {% else %}
+
+        <p>No graded quizzes yet.</p>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- Adaptive Learning Recommendations -->
+
+<div class="card analytics-section">
+
+    <h2>Concepts Needing Revision</h2>
+
+    <p class="subtitle">
+
+        {{ statistics.total_weak_concepts }}
+        concepts identified through quiz analysis.
+
+    </p>
+
+    {% for concept in statistics.weak_concepts %}
+
+    <div class="weak-concept-row">
+
+        <div>
+
+            <h3>{{ concept.concept }}</h3>
+
+            <p>
+
+                Accuracy: {{ concept.accuracy }}%
+
+            </p>
+
+            <small>
+
+                Recommended revision:
+
+                {{ concept.recommended_minutes }} minutes
+
+            </small>
+
+        </div>
+
+        <span class="revision-priority">
+
+            Priority: {{ concept.priority }}
+
+        </span>
+
+    </div>
+
+    {% else %}
+
+    <p>
+
+        No weak concepts have been identified yet.
+        Complete more practice quizzes to build your
+        learning profile.
+
+    </p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}
