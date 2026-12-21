@@ -1,4 +1,4 @@
-<div class="card session-reward-card">
+<section class="card session-reward-card">
 
     <h3>Study Rewards</h3>
 
@@ -6,103 +6,153 @@
 
         <div class="reward-unlocked-banner">
 
-            <div class="reward-celebration-icon">
+            <span class="reward-celebration-icon"
+                  aria-hidden="true">
 
-                🎁
+                &#127873;
 
-            </div>
+            </span>
 
             <h2>Reward Unlocked!</h2>
 
             <p>
 
-                Great work! You completed your required
-                study time.
+                Great work! You completed
+                your required study time.
 
             </p>
 
         </div>
 
-        {% if session_rewards.rewards %}
 
         <div class="unlocked-reward-list">
 
             {% for reward in session_rewards.rewards %}
 
-            <div class="unlocked-reward-item">
+                <div class="unlocked-reward-item">
 
-                <div class="unlocked-reward-info">
+                    <span class="reward-icon reward-icon-{{ reward.reward_type }}"
+                          aria-hidden="true">
 
-                    <h4>{{ reward.name }}</h4>
+                        {% if reward.url %}
 
-                    <span>
+                            &#8599;
 
-                        {{ reward.reward_type | title }}
+                        {% else %}
+
+                            &#127873;
+
+                        {% endif %}
 
                     </span>
 
+                    <div class="unlocked-reward-info">
+
+                        <h4>{{ reward.name }}</h4>
+
+                        <span>
+
+                            {{ "Website" if reward.url
+                               else "Personal activity" }}
+
+                            &middot;
+
+                            {{ reward.reward_type | title }}
+
+                        </span>
+
+                    </div>
+
+                    <form method="POST"
+                          target="_self"
+                          action="{{ url_for(
+                              'rewards.open_reward',
+                              session_id=session.id,
+                              reward_id=reward.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            {% if reward.url %}
+
+                                Open Website
+
+                            {% else %}
+
+                                Enjoy Activity
+
+                            {% endif %}
+
+                        </button>
+
+                    </form>
+
                 </div>
 
-                <form method="POST"
-                      action="{{ url_for(
-                          'rewards.open_reward',
-                          session_id=session.id,
-                          reward_id=reward.id
-                      ) }}">
+            {% else %}
 
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token() }}">
+                <p>
 
-                    <button type="submit"
-                            class="btn btn-primary">
+                    Your rewards are unlocked.
 
-                        Enjoy Reward
+                    Add a personal reward to enjoy
+                    your completed study session.
 
-                    </button>
-
-                </form>
-
-            </div>
+                </p>
 
             {% endfor %}
 
         </div>
 
-        {% else %}
 
-        <p>
+        <div class="reward-action-row">
 
-            You have unlocked your rewards, but you
-            haven't configured any yet.
+            <a href="{{ url_for('rewards.index') }}"
+               target="_blank"
+               rel="noopener"
+               class="btn btn-secondary">
 
-        </p>
+                + Add Rewards (New Tab)
 
-        {% endif %}
+            </a>
 
-        <a class="btn btn-secondary"
-           href="{{ url_for('rewards.index') }}">
+            <a href="{{ url_for(
+                'sessions.detail',
+                session_id=session.id
+            ) }}"
+               class="btn btn-secondary">
 
-            Manage Rewards
+                Refresh Rewards
 
-        </a>
+            </a>
+
+        </div>
 
         <p class="reward-independence-note">
 
-            You can enjoy your rewards now and take the
-            optional practice quiz whenever you want.
+            Enjoy your reward now.
+
+            Take an optional practice quiz
+            whenever you want.
 
         </p>
+
 
     {% else %}
 
         <div class="session-reward-locked">
 
-            <div class="reward-lock-icon">
+            <span class="reward-lock-icon"
+                  aria-hidden="true">
 
-                🔒
+                &#128274;
 
-            </div>
+            </span>
 
             {% if session.status == "completed" %}
 
@@ -130,8 +180,10 @@
 
         </div>
 
-        <a class="btn btn-secondary"
-           href="{{ url_for('rewards.index') }}">
+        <a href="{{ url_for('rewards.index') }}"
+           target="_blank"
+           rel="noopener"
+           class="btn btn-secondary">
 
             Configure Rewards
 
@@ -139,4 +191,4 @@
 
     {% endif %}
 
-</div>
+</section>

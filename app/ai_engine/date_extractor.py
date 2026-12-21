@@ -1,79 +1,132 @@
 import re
-from datetime import datetime
-from dateutil import parser
+from datetime import date
 
 
 MONTHS = (
     r"January|February|March|April|May|June|"
     r"July|August|September|October|November|December|"
-    r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec"
+    r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec"
 )
 
+MONTH_NUMBERS = {
+    name: number
+    for number, name in enumerate(
+        ("jan", "feb", "mar", "apr", "may", "jun",
+         "jul", "aug", "sep", "oct", "nov", "dec"),
+        start=1
+    )
+}
+
+# ISO, American numeric, month-first, and day-first written dates.
+# Match in document order and avoid partial matches of invalid dates.
 DATE_PATTERNS = [
-    r"\b\d{4}-\d{1,2}-\d{1,2}\b",
-
-    rf"\b(?:{MONTHS})\.?\s+\d{{1,2}}"
-    rf"(?:st|nd|rd|th)?"
-    rf"(?:,?\s+\d{{4}})?\b",
-
-    r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b"
+    r"(?P<iso>\d{4}-\d{1,2}-\d{1,2})",
+    r"(?P<numeric>\d{1,2}/\d{1,2}(?:/(?:\d{4}|\d{2}))?)",
+    rf"(?P<month_first>(?:{MONTHS})\.?[ \t]+\d{{1,2}}"
+    rf"(?:st|nd|rd|th)?(?:,?[ \t]+(?:\d{{4}}|\d{{2}})(?![\d:]))?)",
+    rf"(?P<day_first>\d{{1,2}}(?:st|nd|rd|th)?[ \t]+"
+    rf"(?:{MONTHS})\.?(?:,?[ \t]+(?:\d{{4}}|\d{{2}})(?![\d:]))?)"
 ]
+
+DATE_REGEX = re.compile(
+    r"(?<![\w/\-])(?:" + "|".join(DATE_PATTERNS) + r")(?![\w/\-])",
+    re.IGNORECASE
+)
+
+
+def normalize_year(value, academic_year=None):
+    if value is None:
+        return academic_year
+
+    year = int(value)
+
+    # Interpret two-digit years in the 2000s when no academic year
+    # is supplied. Otherwise choose the closest matching century.
+    if len(value) == 2:
+        if academic_year is None:
+            return 2000 + year
+
+        century = (academic_year // 100) * 100
+        candidates = [
+            century - 100 + year,
+            century + year,
+            century + 100 + year
+        ]
+
+        return min(
+            candidates,
+            key=lambda candidate: (
+                abs(candidate - academic_year),
+                -candidate
+            )
+        )
+
+    return year
 
 
 def extract_dates(text, academic_year=None):
+    if not text:
+        return []
+
+    if academic_year is not None:
+        academic_year = int(academic_year)
+
+        if not 1900 <= academic_year <= 2100:
+            raise ValueError("Invalid academic year.")
 
     dates = []
 
-    for pattern in DATE_PATTERNS:
+    for match in DATE_REGEX.finditer(text):
+        raw_date = match.group()
+        kind = match.lastgroup
 
-        for match in re.finditer(
-            pattern,
-            text,
-            re.IGNORECASE
-        ):
+        try:
+            if kind == "iso":
+                raw_year, month, day = raw_date.split("-")
 
-            raw_date = match.group()
+            elif kind == "numeric":
+                parts = raw_date.split("/")
+                month, day = parts[:2]
+                raw_year = parts[2] if len(parts) == 3 else None
 
-            try:
-
-                has_year = bool(
-                    re.search(r"\b\d{4}\b", raw_date)
-                    or re.fullmatch(
-                        r"\d{1,2}/\d{1,2}/\d{2}",
-                        raw_date
-                    )
-                )
-
-                if not has_year and academic_year is None:
-
-                    dates.append({
-                        "original": raw_date,
-                        "date": None,
-                        "needs_review": True
-                    })
-
-                    continue
-
-                default_date = datetime(
-                    academic_year or datetime.now().year,
-                    1,
-                    1
-                )
-
-                parsed = parser.parse(
+            else:
+                # Strip ordinal suffixes and separate the month,
+                # day, and optional year.
+                cleaned = re.sub(
+                    r"(?<=\d)(?:st|nd|rd|th)\b",
+                    "",
                     raw_date,
-                    default=default_date,
-                    fuzzy=False,
-                    dayfirst=False
+                    flags=re.IGNORECASE
                 )
 
-                dates.append({
-                    "original": raw_date,
-                    "date": parsed.strftime("%Y-%m-%d"),
-                    "needs_review": not has_year
-                })
+                parts = re.findall(r"[A-Za-z]+|\d+", cleaned)
 
-            except (ValueError, OverflowError):
-                continue
+                if kind == "month_first":
+                    month_name, day = parts[:2]
+                else:
+                    day, month_name = parts[:2]
+
+                month = MONTH_NUMBERS[month_name.lower()[:3]]
+                raw_year = parts[2] if len(parts) == 3 else None
+
+            year = normalize_year(raw_year, academic_year)
+
+            # Validate even when a year has not been provided.
+            # A leap year allows February 29 to remain reviewable.
+            parsed = date(
+                year if year is not None else 2000,
+                int(month),
+                int(day)
+            )
+
+            dates.append({
+                "original": raw_date,
+                "date": parsed.isoformat() if year is not None else None,
+                "needs_review": raw_year is None
+            })
+
+        except (ValueError, OverflowError, KeyError):
+            # Invalid calendar dates are not accepted.
+            continue
 
     return dates

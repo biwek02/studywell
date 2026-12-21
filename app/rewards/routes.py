@@ -10,6 +10,8 @@ from flask import (
 
 from flask_login import login_required
 
+from werkzeug.exceptions import HTTPException
+
 from app.extensions import db
 
 from app.models import StudySession
@@ -25,13 +27,7 @@ from app.rewards.service import (
     get_all_rewards,
     delete_reward,
     is_reward_unlocked,
-    validate_reward_url
-)
-from flask_login import login_required
-
-from werkzeug.exceptions import HTTPException
-
-from app.rewards.service import (
+    get_reward_destination,
     get_reading_rewards,
     claim_reading_reward
 )
@@ -45,7 +41,7 @@ rewards_bp = Blueprint(
 
 
 # ============================================================
-# DISPLAY PERSONAL REWARDS
+# REWARD MANAGEMENT PAGE
 # ============================================================
 
 @rewards_bp.route("/")
@@ -62,7 +58,7 @@ def index():
 
 
 # ============================================================
-# CREATE PERSONAL REWARD
+# CREATE REWARD
 # ============================================================
 
 @rewards_bp.route(
@@ -117,7 +113,7 @@ def add():
 
 
 # ============================================================
-# DELETE PERSONAL REWARD
+# DELETE REWARD
 # ============================================================
 
 @rewards_bp.route(
@@ -126,8 +122,6 @@ def add():
 )
 @login_required
 def delete(reward_id):
-
-    # Verify reward ownership before deletion.
 
     reward = get_owned_or_404(
         RewardPreference,
@@ -168,7 +162,7 @@ def delete(reward_id):
 
 
 # ============================================================
-# OPEN UNLOCKED STUDY REWARD
+# OPEN STUDY SESSION REWARD
 # ============================================================
 
 @rewards_bp.route(
@@ -178,14 +172,10 @@ def delete(reward_id):
 @login_required
 def open_reward(session_id, reward_id):
 
-    # Verify study session ownership.
-
     session = get_owned_or_404(
         StudySession,
         session_id
     )
-
-    # Verify personal reward ownership.
 
     reward = get_owned_or_404(
         RewardPreference,
@@ -193,13 +183,14 @@ def open_reward(session_id, reward_id):
     )
 
     session_url = url_for(
+
         "sessions.detail",
+
         session_id=session.id
+
     )
 
     try:
-
-        # Verify reward eligibility on the server.
 
         if not is_reward_unlocked(session):
 
@@ -210,8 +201,6 @@ def open_reward(session_id, reward_id):
 
             return redirect(session_url)
 
-        # Verify that the reward is active.
-
         if not reward.is_active:
 
             flash(
@@ -221,16 +210,31 @@ def open_reward(session_id, reward_id):
 
             return redirect(session_url)
 
-        # Validate the stored destination again.
-
-        destination = validate_reward_url(
-            reward.url
+        destination = get_reward_destination(
+            reward
         )
 
-        # Redirect to the student's selected reward.
+        # Online reward.
+
+        if destination:
+
+            return redirect(
+                destination,
+                code=303
+            )
+
+        # Offline personal activity.
+
+        flash(
+
+            f"Enjoy your reward: {reward.name}!",
+
+            "success"
+
+        )
 
         return redirect(
-            destination,
+            session_url,
             code=303
         )
 
@@ -252,8 +256,10 @@ def open_reward(session_id, reward_id):
         )
 
     return redirect(session_url)
+
+
 # ============================================================
-# READING SESSION REWARD PAGE
+# READING REWARD PAGE
 # ============================================================
 
 @rewards_bp.route(
@@ -276,7 +282,7 @@ def reading_rewards(session_id):
 
 
 # ============================================================
-# CLAIM READING REWARD
+# REDEEM READING REWARD
 # ============================================================
 
 @rewards_bp.route(
@@ -291,6 +297,13 @@ def redeem_reading_reward(
 
     try:
 
+        reward = get_owned_or_404(
+            RewardPreference,
+            reward_id
+        )
+
+        reward_name = reward.name
+
         destination = claim_reading_reward(
 
             session_id,
@@ -299,9 +312,30 @@ def redeem_reading_reward(
 
         )
 
+        if destination:
+
+            return redirect(
+                destination,
+                code=303
+            )
+
+        flash(
+
+            f"Reward claimed! Enjoy: {reward_name}.",
+
+            "success"
+
+        )
+
         return redirect(
 
-            destination,
+            url_for(
+
+                "rewards.reading_rewards",
+
+                session_id=session_id
+
+            ),
 
             code=303
 
@@ -315,10 +349,7 @@ def redeem_reading_reward(
 
         db.session.rollback()
 
-        flash(
-            str(error),
-            "error"
-        )
+        flash(str(error), "error")
 
     except Exception:
 

@@ -1,279 +1,401 @@
 {% extends "base.html" %}
 
-{% block title %}Study Rewards{% endblock %}
+{% block title %}My Study Rewards | StudyAI{% endblock %}
 
 {% block styles %}
 
-<link rel="stylesheet"
-      href="{{ url_for('static', filename='css/rewards.css') }}">
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/rewards.css', v='flexible-3') }}">
 
 {% endblock %}
 
+
 {% block content %}
 
-<div class="page-header">
+{% set icons = {
+    'youtube': '&#9654;',
+    'game': '&#127918;',
+    'music': '&#9835;',
+    'entertainment': '&#127916;',
+    'break': '&#9749;',
+    'custom': '&#127873;'
+} %}
 
-    <div>
+{% set presets = [
+    ('Watch YouTube', 'youtube', 'https://www.youtube.com/', '&#9654;'),
+    ('Listen to Spotify', 'music', 'https://open.spotify.com/', '&#9835;'),
+    ('Watch Netflix', 'entertainment', 'https://www.netflix.com/', '&#127916;'),
+    ('Play my favorite game', 'game', '', '&#127918;'),
+    ('Have a coffee', 'break', '', '&#9749;'),
+    ('Go for a walk', 'break', '', '&#128694;'),
+    ('Visit the park', 'break', '', '&#127795;'),
+    ('Take a relaxing break', 'break', '', '&#127793;')
+] %}
 
-        <h1>My Study Rewards</h1>
+
+<div class="rewards-page">
+
+    <header class="page-header reward-page-header">
+
+        <div>
+
+            <h1>My Study Rewards</h1>
+
+            <p class="subtitle">
+
+                Choose what motivates you, online or offline.
+
+            </p>
+
+        </div>
+
+        <a href="#reward-name"
+           class="btn btn-primary">
+
+            + Add Custom Reward
+
+        </a>
+
+    </header>
+
+
+    <!-- CUSTOM REWARD FORM -->
+
+    <section class="card reward-generator">
+
+        <h2>Create a Personal Reward</h2>
 
         <p class="subtitle">
 
-            Personalize your motivation and reward
-            yourself after productive study sessions.
+            Add a favorite activity or a website
+            to enjoy after studying.
 
         </p>
 
-    </div>
+        <form method="POST"
+              action="{{ url_for('rewards.add') }}">
 
-</div>
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
 
-<div class="card reward-generator">
+            <div class="reward-fields">
 
-    <h2>Add a Personal Reward</h2>
+                <div class="reward-field">
 
-    <form method="POST"
-          action="{{ url_for('rewards.add') }}">
+                    <label for="reward-name">
+                        Reward Name
+                    </label>
 
-        <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token() }}">
+                    <input type="text"
+                           id="reward-name"
+                           name="name"
+                           maxlength="100"
+                           placeholder="Have a coffee with friends"
+                           required>
 
-        <div class="reward-fields">
+                </div>
 
-            <div class="reward-field">
+                <div class="reward-field">
 
-                <label for="reward-name">
+                    <label for="reward-type">
+                        Category
+                    </label>
 
-                    Reward Name
+                    <select id="reward-type"
+                            name="reward_type">
 
-                </label>
+                        <option value="custom" selected>
+                            Custom Activity
+                        </option>
 
-                <input type="text"
-                       id="reward-name"
-                       name="name"
-                       maxlength="100"
-                       placeholder="Watch my favorite videos"
-                       required>
+                        <option value="youtube">
+                            YouTube
+                        </option>
 
-            </div>
+                        <option value="game">
+                            Gaming
+                        </option>
 
-            <div class="reward-field">
+                        <option value="music">
+                            Music
+                        </option>
 
-                <label for="reward-type">
+                        <option value="entertainment">
+                            Entertainment
+                        </option>
 
-                    Reward Category
+                        <option value="break">
+                            Break / Outdoor Activity
+                        </option>
 
-                </label>
+                    </select>
 
-                <select id="reward-type"
-                        name="reward_type">
+                </div>
 
-                    <option value="youtube">
+                <div class="reward-field reward-url-field">
 
-                        YouTube
+                    <label for="reward-url">
 
-                    </option>
+                        Website URL
 
-                    <option value="game">
+                        <span class="reward-optional">
+                            (optional)
+                        </span>
 
-                        Gaming
+                    </label>
 
-                    </option>
+                    <input type="url"
+                           id="reward-url"
+                           name="url"
+                           maxlength="2048"
+                           placeholder="https://www.youtube.com/">
 
-                    <option value="music">
+                    <small>
 
-                        Music
+                        Enter an HTTPS link for an online reward.
 
-                    </option>
+                        Leave blank for coffee, walks,
+                        gaming on your device, or other
+                        personal activities.
 
-                    <option value="entertainment">
+                    </small>
 
-                        Entertainment
-
-                    </option>
-
-                    <option value="custom">
-
-                        Custom Website
-
-                    </option>
-
-                </select>
-
-            </div>
-
-            <div class="reward-field reward-url-field">
-
-                <label for="reward-url">
-
-                    Website URL
-
-                </label>
-
-                <input type="url"
-                       id="reward-url"
-                       name="url"
-                       maxlength="2048"
-                       placeholder="https://www.youtube.com/"
-                       required>
-
-                <small>
-
-                    Enter a complete HTTPS website address.
-
-                </small>
+                </div>
 
             </div>
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                Add Reward
+
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- QUICK ADD SUGGESTIONS -->
+
+    <section class="reward-presets-section">
+
+        <div class="reward-list-heading">
+
+            <h2>Quick Add Ideas</h2>
 
         </div>
 
-        <button type="submit"
-                class="btn btn-primary">
+        <div class="reward-preset-grid">
 
-            Add Reward
+            {% for name, category, url, icon in presets %}
 
-        </button>
+                <form method="POST"
+                      class="card reward-preset"
+                      action="{{ url_for('rewards.add') }}">
 
-    </form>
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
 
-</div>
+                    <input type="hidden"
+                           name="name"
+                           value="{{ name }}">
 
-<div class="reward-list-heading">
+                    <input type="hidden"
+                           name="reward_type"
+                           value="{{ category }}">
 
-    <h2>Your Saved Rewards</h2>
+                    <input type="hidden"
+                           name="url"
+                           value="{{ url }}">
 
-    <span>
+                    <span class="reward-icon reward-icon-{{ category }}"
+                          aria-hidden="true">
 
-        {{ rewards | length }} rewards
+                        {{ icon | safe }}
 
-    </span>
+                    </span>
 
-</div>
+                    <div class="reward-preset-info">
 
-<div class="reward-grid">
+                        <strong>{{ name }}</strong>
 
-    {% for reward in rewards %}
+                        <small>
 
-    <div class="card reward-card">
+                            {{ "Website" if url
+                               else "Personal activity" }}
 
-        <div class="reward-card-top">
+                        </small>
 
-            <div class="reward-icon">
+                    </div>
 
-                {% if reward.reward_type == "youtube" %}
+                    <button type="submit"
+                            aria-label="Add {{ name }}"
+                            class="btn btn-secondary reward-preset-add">
 
-                    ▶
+                        + Add
 
-                {% elif reward.reward_type == "game" %}
+                    </button>
 
-                    🎮
+                </form>
 
-                {% elif reward.reward_type == "music" %}
+            {% endfor %}
 
-                    ♫
+        </div>
 
-                {% elif reward.reward_type == "entertainment" %}
+    </section>
 
-                    ★
+
+    <!-- SAVED REWARDS -->
+
+    <div class="reward-list-heading">
+
+        <h2>Your Saved Rewards</h2>
+
+        <span>{{ rewards | length }} saved</span>
+
+    </div>
+
+    <div class="reward-grid">
+
+        {% for reward in rewards %}
+
+            <article class="card reward-card">
+
+                <div class="reward-card-top">
+
+                    <span class="reward-icon reward-icon-{{ reward.reward_type }}"
+                          aria-hidden="true">
+
+                        {{ icons.get(
+                            reward.reward_type,
+                            icons['custom']
+                        ) | safe }}
+
+                    </span>
+
+                    <span class="reward-category">
+
+                        {{ reward.reward_type | title }}
+
+                    </span>
+
+                </div>
+
+                <h3>{{ reward.name }}</h3>
+
+                {% if reward.url %}
+
+                    <p class="reward-kind">
+                        Website Reward
+                    </p>
+
+                    <p class="reward-display-url">
+                        {{ reward.url }}
+                    </p>
 
                 {% else %}
 
-                    🎁
+                    <p class="reward-kind">
+                        Personal Activity
+                    </p>
+
+                    <p class="reward-display-url">
+                        No website needed.
+                    </p>
 
                 {% endif %}
 
+                <div class="reward-card-footer">
+
+                    <span class="reward-active">
+
+                        Saved
+
+                    </span>
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'rewards.delete',
+                              reward_id=reward.id
+                          ) }}"
+                          onsubmit="return confirm('Remove this reward?');">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="btn btn-danger">
+
+                            Remove
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </article>
+
+        {% else %}
+
+            <div class="card reward-empty">
+
+                <h3>No Rewards Yet</h3>
+
+                <p>
+
+                    Add an idea above or create
+                    a personal reward.
+
+                </p>
+
             </div>
 
-            <span class="reward-category">
-
-                {{ reward.reward_type | title }}
-
-            </span>
-
-        </div>
-
-        <h3>{{ reward.name }}</h3>
-
-        <p class="reward-display-url">
-
-            {{ reward.url }}
-
-        </p>
-
-        <div class="reward-card-footer">
-
-            <span class="reward-active">
-
-                Active
-
-            </span>
-
-            <form method="POST"
-                  action="{{ url_for(
-                      'rewards.delete',
-                      reward_id=reward.id
-                  ) }}"
-                  onsubmit="return confirm('Remove this reward?');">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
-
-                <button type="submit"
-                        class="btn btn-danger">
-
-                    Remove
-
-                </button>
-
-            </form>
-
-        </div>
+        {% endfor %}
 
     </div>
 
-    {% else %}
 
-    <div class="card reward-empty">
+    <!-- REWARD RULES -->
 
-        <h3>No Rewards Yet</h3>
+    <section class="card reward-rules">
+
+        <h2>How Rewards Work</h2>
+
+        <ol>
+
+            <li>
+                Save your favorite activities or websites.
+            </li>
+
+            <li>
+                Complete your required study or reading time.
+            </li>
+
+            <li>
+                Choose an unlocked reward.
+            </li>
+
+        </ol>
 
         <p>
 
-            Add your favorite activities to personalize
-            your study rewards.
+            Online rewards open the saved website.
+
+            Personal activities display a confirmation.
+
+            Camera use and optional quizzes do not
+            affect reward eligibility.
 
         </p>
 
-    </div>
-
-    {% endfor %}
-
-</div>
-
-<div class="card reward-rules">
-
-    <h2>How Rewards Work</h2>
-
-    <ul>
-
-        <li>Choose your favorite activities.</li>
-
-        <li>Complete your required study time.</li>
-
-        <li>Open one of your saved reward destinations.</li>
-
-        <li>Take an optional practice quiz whenever you want.</li>
-
-    </ul>
-
-    <p>
-
-        Camera use and quiz performance do not affect
-        reward eligibility.
-
-    </p>
+    </section>
 
 </div>
 

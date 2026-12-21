@@ -1,15 +1,38 @@
-/* Reward Settings */
+/* =========================================================
+   REWARD PAGE
+========================================================= */
+
+.rewards-page {
+    max-width: 1160px;
+    margin-inline: auto;
+}
+
+.reward-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+
+/* =========================================================
+   REWARD CREATION FORM
+========================================================= */
 
 .reward-generator {
-    padding: 25px;
-    margin-bottom: 30px;
+    padding: 28px;
+    margin-bottom: 28px;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
 }
 
 .reward-fields {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    margin: 25px 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 22px 0;
 }
 
 .reward-field {
@@ -19,8 +42,8 @@
 }
 
 .reward-field label {
-    font-weight: 600;
     color: #334155;
+    font-weight: 600;
 }
 
 .reward-field input,
@@ -29,126 +52,379 @@
     box-sizing: border-box;
     padding: 13px;
     border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    border-radius: 9px;
     background: #ffffff;
     color: #1e293b;
+    font: inherit;
     font-size: 14px;
 }
 
 .reward-field input:focus,
 .reward-field select:focus {
-    border-color: #2563eb;
+    border-color: #4f46e5;
     outline: none;
-    box-shadow: 0 0 0 3px #dbeafe;
+    box-shadow: 0 0 0 3px #e0e7ff;
 }
 
 .reward-url-field {
     grid-column: 1 / -1;
 }
 
-.reward-field small {
+.reward-field small,
+.reward-optional {
     color: #64748b;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 400;
 }
 
-/* Saved Reward Cards */
+
+/* =========================================================
+   QUICK ADD IDEAS
+========================================================= */
+
+.reward-presets-section {
+    margin-bottom: 30px;
+}
+
+.reward-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.reward-preset {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    margin: 0;
+}
+
+.reward-preset-info {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.reward-preset-info strong,
+.reward-preset-info small {
+    display: block;
+}
+
+.reward-preset-info small {
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.reward-preset-add {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   SAVED REWARDS
+========================================================= */
 
 .reward-list-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin: 18px 0;
 }
 
 .reward-list-heading span {
     color: #64748b;
-    font-size: 14px;
+    font-size: 13px;
+    white-space: nowrap;
 }
 
 .reward-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    gap: 18px;
     margin-bottom: 25px;
 }
 
 .reward-card {
+    display: flex;
+    flex-direction: column;
     padding: 22px;
+    min-width: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+}
+
+.reward-card-top,
+.reward-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
 }
 
 .reward-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 14px;
 }
 
+.reward-card h3 {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   REWARD ICONS
+========================================================= */
+
 .reward-icon {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
-    background: #eff6ff;
-    color: #2563eb;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    background: #eef2ff;
+    color: #4f46e5;
     border-radius: 12px;
-    font-size: 24px;
+    font-size: 23px;
+}
+
+.reward-icon-youtube {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.reward-icon-game {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+.reward-icon-music {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.reward-icon-entertainment {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.reward-icon-break {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+
+/* =========================================================
+   REWARD DETAILS
+========================================================= */
+
+.reward-category,
+.reward-active {
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .reward-category {
     background: #f1f5f9;
     color: #475569;
-    padding: 6px 10px;
-    font-size: 12px;
-    border-radius: 20px;
-}
-
-.reward-display-url {
-    font-size: 13px;
-    color: #64748b;
-    overflow-wrap: anywhere;
-    line-height: 1.7;
-}
-
-.reward-card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-top: 20px;
 }
 
 .reward-active {
-    color: #15803d;
     background: #dcfce7;
-    border-radius: 20px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 600;
+    color: #15803d;
 }
+
+.reward-kind {
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 4px;
+}
+
+.reward-display-url {
+    color: #64748b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    margin: 0 0 18px;
+}
+
+.reward-card-footer {
+    margin-top: auto;
+}
+
+.reward-card-footer form {
+    margin: 0;
+}
+
+
+/* =========================================================
+   EMPTY AND RULES
+========================================================= */
 
 .reward-empty {
     grid-column: 1 / -1;
+    padding: 35px 20px;
     text-align: center;
-    padding: 45px 20px;
 }
 
 .reward-rules {
-    padding: 25px;
+    padding: 24px;
     margin-top: 25px;
+    border-radius: 14px;
 }
 
+.reward-rules ol,
 .reward-rules ul {
     padding-left: 22px;
-    line-height: 2;
+    line-height: 1.9;
     color: #475569;
 }
 
 .reward-rules p {
     color: #64748b;
     font-size: 13px;
+    line-height: 1.6;
 }
+
+
+/* =========================================================
+   STUDY AND READING REWARDS
+========================================================= */
+
+.session-reward-card {
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 14px;
+    min-width: 0;
+}
+
+.reward-unlocked-banner {
+    text-align: center;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 14px;
+    padding: 24px 16px;
+    margin: 18px 0;
+}
+
+.reward-celebration-icon,
+.reward-lock-icon {
+    display: block;
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.reward-unlocked-banner h2 {
+    color: #15803d;
+    font-size: 23px;
+    margin: 8px 0;
+}
+
+.reward-unlocked-banner p {
+    color: #166534;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 5px 0;
+}
+
+
+/* =========================================================
+   UNLOCKED REWARDS
+========================================================= */
+
+.unlocked-reward-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.unlocked-reward-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.unlocked-reward-info {
+    flex: 1 1 130px;
+    min-width: 0;
+}
+
+.unlocked-reward-info h4 {
+    margin: 0 0 5px;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
+
+.unlocked-reward-info span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.unlocked-reward-item form {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+.unlocked-reward-item button {
+    width: 100%;
+}
+
+.reward-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+
+/* =========================================================
+   LOCKED REWARDS
+========================================================= */
+
+.session-reward-locked {
+    text-align: center;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 20px 15px;
+    margin: 18px 0;
+}
+
+.session-reward-locked h2,
+.session-reward-locked h4 {
+    color: #475569;
+}
+
+.session-reward-locked p,
+.reward-independence-note {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.reward-independence-note {
+    margin-top: 15px;
+}
+
+
+/* =========================================================
+   TABLET DESIGN
+========================================================= */
 
 @media (max-width: 900px) {
 
@@ -158,115 +434,32 @@
 
 }
 
-@media (max-width: 600px) {
+
+/* =========================================================
+   MOBILE DESIGN
+========================================================= */
+
+@media (max-width: 650px) {
 
     .reward-grid,
-    .reward-fields {
+    .reward-fields,
+    .reward-preset-grid {
         grid-template-columns: 1fr;
     }
 
-    .reward-generator {
-        padding: 18px;
+    .reward-generator,
+    .reward-card,
+    .session-reward-card {
+        padding: 17px;
     }
 
-}
-/* =========================================
-   STUDY SESSION REWARDS
-========================================= */
+    .reward-page-header {
+        align-items: flex-start;
+    }
 
-.session-reward-card {
-    padding: 20px;
-    margin-bottom: 20px;
-}
+    .reward-action-row .btn {
+        flex: 1 1 100%;
+        text-align: center;
+    }
 
-.reward-unlocked-banner {
-    text-align: center;
-    background: #f0fdf4;
-    border: 1px solid #86efac;
-    border-radius: 12px;
-    padding: 22px 15px;
-    margin: 18px 0;
-}
-
-.reward-celebration-icon {
-    font-size: 48px;
-    margin-bottom: 12px;
-}
-
-.reward-unlocked-banner h2 {
-    color: #15803d;
-    font-size: 23px;
-    margin-bottom: 10px;
-}
-
-.reward-unlocked-banner p {
-    color: #166534;
-    font-size: 14px;
-    line-height: 1.7;
-}
-
-/* Unlocked Reward List */
-
-.unlocked-reward-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin: 20px 0;
-}
-
-.unlocked-reward-item {
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 15px;
-}
-
-.unlocked-reward-info h4 {
-    margin: 0 0 6px;
-    color: #1e293b;
-}
-
-.unlocked-reward-info span {
-    color: #64748b;
-    font-size: 12px;
-}
-
-.unlocked-reward-item form {
-    margin-top: 12px;
-}
-
-.unlocked-reward-item button {
-    width: 100%;
-}
-
-/* Locked Reward Panel */
-
-.session-reward-locked {
-    text-align: center;
-    background: #f8fafc;
-    border: 1px dashed #cbd5e1;
-    border-radius: 10px;
-    padding: 20px 15px;
-    margin: 18px 0;
-}
-
-.reward-lock-icon {
-    font-size: 32px;
-    margin-bottom: 12px;
-}
-
-.session-reward-locked h4 {
-    color: #475569;
-}
-
-.session-reward-locked p {
-    color: #64748b;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.reward-independence-note {
-    font-size: 12px;
-    color: #64748b;
-    line-height: 1.7;
-    margin-top: 18px;
 }

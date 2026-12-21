@@ -4,7 +4,8 @@ from app.extensions import db
 
 from app.models import (
     FocusSession,
-    StudySession
+    StudySession,
+    ReadingSession
 )
 
 from app.rewards.models import RewardPreference
@@ -13,7 +14,6 @@ from app.ownership.service import (
     owned_query,
     assign_ownership
 )
-from app.models import ReadingSession
 
 from app.services.reading_session_service import (
     get_reading_session,
@@ -23,22 +23,17 @@ from app.services.reading_session_service import (
 
 
 ALLOWED_REWARD_TYPES = {
-
     "youtube",
-
     "game",
-
     "music",
-
     "entertainment",
-
+    "break",
     "custom"
-
 }
 
 
 # ============================================================
-# VALIDATE REWARD URL
+# VALIDATE WEBSITE URL
 # ============================================================
 
 def validate_reward_url(url):
@@ -46,53 +41,33 @@ def validate_reward_url(url):
     url = str(url or "").strip()
 
     if not url or len(url) > 2048:
-
-        raise ValueError(
-            "Enter a valid reward URL."
-        )
+        raise ValueError("Enter a valid reward URL.")
 
     if any(
-
         character.isspace()
-
         or ord(character) < 32
-
         or ord(character) == 127
-
         or character == "\\"
-
         for character in url
-
     ):
-
         raise ValueError(
             "The reward URL contains invalid characters."
         )
 
     try:
-
         parsed = urlsplit(url)
-
         hostname = parsed.hostname
-
-        # Access the port to validate its format.
-
         port = parsed.port
 
     except ValueError:
-
-        raise ValueError(
-            "Invalid reward URL."
-        )
+        raise ValueError("Invalid reward URL.")
 
     if parsed.scheme.lower() != "https":
-
         raise ValueError(
             "Reward links must use HTTPS."
         )
 
     if not hostname:
-
         raise ValueError(
             "A valid website address is required."
         )
@@ -101,12 +76,25 @@ def validate_reward_url(url):
         parsed.username is not None
         or parsed.password is not None
     ):
-
         raise ValueError(
             "Reward URLs cannot include login credentials."
         )
 
     return url
+
+
+# ============================================================
+# OPTIONAL REWARD DESTINATION
+# ============================================================
+
+def get_reward_destination(reward):
+
+    url = str(reward.url or "").strip()
+
+    if not url:
+        return ""
+
+    return validate_reward_url(url)
 
 
 # ============================================================
@@ -118,31 +106,48 @@ def create_reward(name, reward_type, url):
     name = str(name or "").strip()
 
     if not name or len(name) > 100:
-
         raise ValueError(
             "Enter a reward name between 1 and 100 characters."
         )
 
     if reward_type not in ALLOWED_REWARD_TYPES:
+        raise ValueError("Invalid reward category.")
 
-        raise ValueError(
-            "Invalid reward category."
-        )
+    # URLs are optional for personal activities.
 
-    url = validate_reward_url(url)
+    url = str(url or "").strip()
 
-    # Check duplicates only within the current account.
+    if url:
+        url = validate_reward_url(url)
 
-    existing = owned_query(RewardPreference).filter_by(
-
-        url=url,
-
+    query = owned_query(
+        RewardPreference
+    ).filter_by(
         is_active=True
+    )
 
-    ).first()
+    # Check duplicate website rewards by URL.
+    # Check personal activities by name.
+
+    if url:
+
+        existing = query.filter_by(
+            url=url
+        ).first()
+
+    else:
+
+        existing = query.filter(
+
+            RewardPreference.url == "",
+
+            db.func.lower(
+                RewardPreference.name
+            ) == name.lower()
+
+        ).first()
 
     if existing:
-
         raise ValueError(
             "This reward already exists."
         )
@@ -150,29 +155,22 @@ def create_reward(name, reward_type, url):
     reward = RewardPreference(
 
         name=name,
-
         reward_type=reward_type,
-
         url=url,
-
         is_active=True
 
     )
-
-    # Automatically assign the authenticated owner.
 
     assign_ownership(reward)
 
     try:
 
         db.session.add(reward)
-
         db.session.commit()
 
     except Exception:
 
         db.session.rollback()
-
         raise
 
     return reward
@@ -184,7 +182,9 @@ def create_reward(name, reward_type, url):
 
 def get_all_rewards():
 
-    return owned_query(RewardPreference).filter_by(
+    return owned_query(
+        RewardPreference
+    ).filter_by(
 
         is_active=True
 
@@ -201,23 +201,16 @@ def get_all_rewards():
 
 def delete_reward(reward_id):
 
-    # Only retrieve rewards belonging to the current user.
-
-    reward = owned_query(RewardPreference).filter_by(
-
+    reward = owned_query(
+        RewardPreference
+    ).filter_by(
         id=reward_id
-
     ).first()
 
     if reward is None:
-
-        raise ValueError(
-            "Reward not found."
-        )
+        raise ValueError("Reward not found.")
 
     try:
-
-        # Soft deletion preserves the database record.
 
         reward.is_active = False
 
@@ -226,41 +219,33 @@ def delete_reward(reward_id):
     except Exception:
 
         db.session.rollback()
-
         raise
 
 
 # ============================================================
-# VERIFY REWARD ELIGIBILITY
+# CHECK STUDY REWARD ELIGIBILITY
 # ============================================================
 
 def is_reward_unlocked(session):
 
     if session is None:
-
         return False
 
-    # Verify study session ownership.
-
-    session = owned_query(StudySession).filter_by(
-
+    session = owned_query(
+        StudySession
+    ).filter_by(
         id=session.id
-
     ).first()
 
     if session is None:
-
         return False
-
-    # Only completed study sessions qualify.
 
     if session.status != "completed":
-
         return False
 
-    # Verify actual study duration from the database.
-
-    focus = owned_query(FocusSession).filter(
+    focus = owned_query(
+        FocusSession
+    ).filter(
 
         FocusSession.study_session_id == session.id,
 
@@ -281,30 +266,22 @@ def is_reward_unlocked(session):
 
 
 # ============================================================
-# RETRIEVE SESSION REWARDS
+# GET STUDY SESSION REWARDS
 # ============================================================
 
 def get_session_rewards(session):
 
     if session is None:
+        raise ValueError("Study session not found.")
 
-        raise ValueError(
-            "Study session not found."
-        )
-
-    # Verify ownership before returning reward information.
-
-    session = owned_query(StudySession).filter_by(
-
+    session = owned_query(
+        StudySession
+    ).filter_by(
         id=session.id
-
     ).first()
 
     if session is None:
-
-        raise ValueError(
-            "Study session not found."
-        )
+        raise ValueError("Study session not found.")
 
     unlocked = is_reward_unlocked(session)
 
@@ -313,13 +290,9 @@ def get_session_rewards(session):
         "unlocked": unlocked,
 
         "rewards": (
-
             get_all_rewards()
-
             if unlocked
-
             else []
-
         ),
 
         "session_id": session.id,
@@ -327,6 +300,8 @@ def get_session_rewards(session):
         "quiz_required": False
 
     }
+
+
 # ============================================================
 # GET READING SESSION REWARDS
 # ============================================================
@@ -341,20 +316,33 @@ def get_reading_rewards(session_id):
         session.id
     )
 
+    claimed_reward = None
+
+    if (
+        session.reward_claimed_at is not None
+        and session.claimed_reward_id is not None
+    ):
+
+        claimed_reward = owned_query(
+            RewardPreference
+        ).filter_by(
+
+            id=session.claimed_reward_id
+
+        ).first()
+
     return {
 
         "session": session,
 
+        "claimed_reward": claimed_reward,
+
         "unlocked": unlocked,
 
         "rewards": (
-
             get_all_rewards()
-
             if unlocked
-
             else []
-
         ),
 
         "reward_claimed": (
@@ -367,7 +355,7 @@ def get_reading_rewards(session_id):
 
 
 # ============================================================
-# CLAIM READING SESSION REWARD
+# CLAIM READING REWARD
 # ============================================================
 
 def claim_reading_reward(
@@ -384,13 +372,8 @@ def claim_reading_reward(
     ):
 
         raise ValueError(
-
-            "This reward is locked or has "
-            "already been claimed."
-
+            "This reward is locked or has already been claimed."
         )
-
-    # Retrieve only a reward owned by the current user.
 
     reward = owned_query(
         RewardPreference
@@ -408,21 +391,14 @@ def claim_reading_reward(
             "Reward not found or unavailable."
         )
 
-    # Validate the destination before recording the claim.
-
-    destination = validate_reward_url(
-        reward.url
+    destination = get_reward_destination(
+        reward
     )
 
     try:
 
-        # Atomic update prevents duplicate redemption
-        # of the same reading session.
-
         updated = owned_query(
-
             ReadingSession
-
         ).filter(
 
             ReadingSession.id == session_id,
@@ -457,7 +433,7 @@ def claim_reading_reward(
         if updated != 1:
 
             raise ValueError(
-                "This reading reward has already been claimed "
+                "This reward has already been claimed "
                 "or is no longer available."
             )
 
@@ -468,5 +444,4 @@ def claim_reading_reward(
     except Exception:
 
         db.session.rollback()
-
         raise
