@@ -276,11 +276,11 @@
 
         <!-- Webcam and Focus Awareness -->
 
-        {% if session.status in ["in_progress", "paused"] %}
+        {% with camera_mode="study" %}
 
             {% include "focus/camera.html" %}
 
-        {% endif %}
+        {% endwith %}
 
 
         <!-- Personalized Study Rewards -->

@@ -10,23 +10,41 @@ document.addEventListener("DOMContentLoaded", () => {
     const disableButton = document.getElementById("disable-camera");
     const cameraStatus = document.getElementById("camera-status");
     const awarenessMessage = document.getElementById("focus-awareness-message");
-    const sessionStatus = document.getElementById("focus-status");
-
-    const autoEnableCheckbox = document.getElementById(
-        "camera-auto-enable"
-    );
-
+    const autoEnableCheckbox = document.getElementById("camera-auto-enable");
     const quizAttempt = document.getElementById("quiz-attempt");
+
+    if (
+        !video ||
+        !placeholder ||
+        !enableButton ||
+        !disableButton ||
+        !cameraStatus ||
+        !awarenessMessage
+    ) {
+
+        console.error("Focus camera component is missing required elements.");
+
+        return;
+
+    }
 
     const cameraMode = camera.dataset.cameraMode
         || (quizAttempt ? "quiz" : "study");
 
-    const standaloneMode = (
-        cameraMode === "quiz"
-        || cameraMode === "reading"
+
+    // =====================================================
+    // DETECT STUDY OR READING TIMER
+    // =====================================================
+
+    const sessionStatus = document.getElementById(
+
+        cameraMode === "reading"
+            ? "reading-timer-status"
+            : "focus-status"
+
     );
 
-    if (!sessionStatus && !standaloneMode) {
+    if (!sessionStatus && cameraMode !== "quiz") {
 
         enableButton.disabled = true;
 
@@ -42,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let previousStatus = "";
     let nextReminderIndex = 0;
     let pageActive = true;
+    let sessionEnded = false;
 
     const reminders = [
 
@@ -66,7 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             return sessionStorage.getItem(
                 "studyai_auto_camera"
-            ) !== "false";
+            ) === "true";
 
         } catch (error) {
 
@@ -91,18 +110,13 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             sessionStorage.setItem(
-
                 "studyai_auto_camera",
-
                 String(enabled)
-
             );
 
         } catch (error) {
 
-            console.warn(
-                "Could not save camera preference."
-            );
+            console.warn("Could not save camera preference.");
 
         }
 
@@ -121,18 +135,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getSessionStatus() {
 
-        if (!sessionStatus && standaloneMode) {
+        if (sessionEnded) {
+
+            return "completed";
+
+        }
+
+        if (cameraMode === "quiz") {
 
             return "in_progress";
 
         }
 
         return sessionStatus.textContent
-
             .trim()
-
             .toLowerCase()
-
             .replace(/\s+/g, "_");
 
     }
@@ -140,11 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function isStudying() {
 
         return (
-
-            pageActive
-
-            && getSessionStatus() === "in_progress"
-
+            pageActive &&
+            getSessionStatus() === "in_progress"
         );
 
     }
@@ -159,11 +173,8 @@ document.addEventListener("DOMContentLoaded", () => {
         awarenessMessage.textContent = text;
 
         awarenessMessage.classList.toggle(
-
             "warning",
-
             warning
-
         );
 
     }
@@ -190,21 +201,14 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateButtons() {
 
         enableButton.disabled = (
-
-            !isStudying()
-
-            || stream !== null
-
-            || requestingCamera
-
+            !isStudying() ||
+            stream !== null ||
+            requestingCamera
         );
 
         disableButton.disabled = (
-
-            stream === null
-
-            && !requestingCamera
-
+            stream === null &&
+            !requestingCamera
         );
 
     }
@@ -246,19 +250,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // START CAMERA AUTOMATICALLY
+    // START CAMERA
     // =====================================================
 
     async function startCamera() {
 
         if (
-
-            !isStudying()
-
-            || stream
-
-            || requestingCamera
-
+            !isStudying() ||
+            stream ||
+            requestingCamera
         ) {
 
             return;
@@ -266,11 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (
-
-            !navigator.mediaDevices
-
-            || !navigator.mediaDevices.getUserMedia
-
+            !navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia
         ) {
 
             setCameraStatus(
@@ -281,7 +278,6 @@ document.addEventListener("DOMContentLoaded", () => {
             showMessage(
 
                 "Camera access requires localhost " +
-
                 "or a secure HTTPS connection.",
 
                 true
@@ -303,7 +299,6 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             const newStream = await navigator.mediaDevices
-
                 .getUserMedia({
 
                     video: {
@@ -320,15 +315,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 });
 
-            // Prevent delayed permission requests from
-            // activating the camera after completion.
+
+            // Prevent delayed permission from opening
+            // the camera after a session is stopped.
 
             if (
-
-                version !== requestVersion
-
-                || !isStudying()
-
+                version !== requestVersion ||
+                !isStudying()
             ) {
 
                 newStream.getTracks().forEach(track => {
@@ -356,7 +349,7 @@ document.addEventListener("DOMContentLoaded", () => {
             placeholder.hidden = true;
 
 
-            // Handle unexpected camera disconnection.
+            // Handle camera disconnection.
 
             stream.getVideoTracks().forEach(track => {
 
@@ -373,7 +366,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     showMessage(
 
                         "Camera disconnected. " +
-
                         "You may continue without it.",
 
                         true
@@ -393,17 +385,12 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             setCameraStatus(
-
                 "Camera Active",
-
                 "active"
-
             );
 
             showMessage(
-
-                "Camera enabled automatically. Stay focused!"
-
+                "Camera active. Stay focused!"
             );
 
         } catch (error) {
@@ -417,17 +404,13 @@ document.addEventListener("DOMContentLoaded", () => {
             stopCamera();
 
             setCameraStatus(
-
                 "Camera Unavailable",
-
                 "error"
-
             );
 
             let errorMessage = (
 
                 "Unable to access the camera. " +
-
                 "You may continue studying."
 
             );
@@ -437,7 +420,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 errorMessage = (
 
                     "Camera permission was denied. " +
-
                     "Check your browser permissions."
 
                 );
@@ -490,11 +472,8 @@ document.addEventListener("DOMContentLoaded", () => {
         reminderInterval = setInterval(() => {
 
             if (
-
-                !isStudying()
-
-                || document.hidden
-
+                !isStudying() ||
+                document.hidden
             ) {
 
                 return;
@@ -502,15 +481,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             showMessage(
-
                 reminders[nextReminderIndex]
-
             );
 
             nextReminderIndex = (
-
                 nextReminderIndex + 1
-
             ) % reminders.length;
 
         }, 300000);
@@ -548,21 +523,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
         hiddenSince = null;
 
-        if (currentStatus === "in_progress") {
+        if (
+            currentStatus === "in_progress" &&
+            pageActive
+        ) {
 
             startReminders();
 
             showMessage(
-
                 "Your learning session is active. Stay focused!"
-
             );
-
-            // Automatically start the webcam with the timer.
 
             if (autoCameraEnabled) {
 
                 startCamera();
+
+            } else {
+
+                showMessage(
+                    "Enable the camera or select automatic activation if you wish."
+                );
 
             }
 
@@ -575,25 +555,19 @@ document.addEventListener("DOMContentLoaded", () => {
             if (currentStatus === "paused") {
 
                 showMessage(
-
                     "Session paused. Camera turned off."
-
                 );
 
             } else if (currentStatus === "completed") {
 
                 showMessage(
-
                     "Session completed. Camera turned off."
-
                 );
 
             } else {
 
                 showMessage(
-
                     "Start your study session to enable the camera."
-
                 );
 
             }
@@ -606,15 +580,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // OBSERVE STUDY TIMER STATUS
+    // OBSERVE STUDY AND READING TIMERS
     // =====================================================
 
-    if (sessionStatus) {
+    if (sessionStatus && cameraMode !== "quiz") {
 
         const observer = new MutationObserver(
-
             handleSessionChange
-
         );
 
         observer.observe(sessionStatus, {
@@ -659,9 +631,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const awaySeconds = Math.floor(
-
             (Date.now() - hiddenSince) / 1000
-
         );
 
         hiddenSince = null;
@@ -671,9 +641,7 @@ document.addEventListener("DOMContentLoaded", () => {
             showMessage(
 
                 `Welcome back! This tab was hidden for ` +
-
                 `${awaySeconds} seconds. ` +
-
                 "Continue studying when you are ready.",
 
                 true
@@ -697,16 +665,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     disableButton.addEventListener("click", () => {
 
-        // Respect manual camera deactivation.
-
         setAutoCameraEnabled(false);
 
         stopCamera();
 
         showMessage(
-
             "Camera disabled. You can continue studying."
-
         );
 
     });
@@ -716,9 +680,7 @@ document.addEventListener("DOMContentLoaded", () => {
         autoEnableCheckbox.addEventListener("change", () => {
 
             setAutoCameraEnabled(
-
                 autoEnableCheckbox.checked
-
             );
 
             if (autoCameraEnabled && isStudying()) {
@@ -737,7 +699,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // RELEASE CAMERA WHEN LEAVING THE PAGE
+    // QUIZ AND READING COMPLETION
+    // =====================================================
+
+    document.addEventListener("studywell:session-ended", () => {
+
+        sessionEnded = true;
+
+        handleSessionChange();
+
+    });
+
+
+    // =====================================================
+    // RELEASE CAMERA WHEN LEAVING PAGE
     // =====================================================
 
     window.addEventListener("pagehide", () => {
@@ -762,7 +737,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // =====================================================
-    // INITIALIZE
+    // INITIALIZE CAMERA MODULE
     // =====================================================
 
     handleSessionChange();
