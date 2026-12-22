@@ -8,6 +8,7 @@ Flask-Migrate==4.1.0
 # Database and migrations
 SQLAlchemy==2.0.59
 alembic==1.20.1
+psycopg[binary]==3.3.10
 
 # Authentication and form validation
 Werkzeug==3.1.9
