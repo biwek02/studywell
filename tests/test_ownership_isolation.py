@@ -1,4 +1,4 @@
-import sqlite3
+from datetime import datetime, timedelta
 import tempfile
 import unittest
 
@@ -53,41 +53,14 @@ class TestOwnershipIsolation(unittest.TestCase):
 
         root = Path(cls.temp_directory.name)
 
-        source_db = Path("instance/study.db").resolve()
-
-        if not source_db.is_file():
-
-            raise RuntimeError(
-                "Existing study database not found."
-            )
-
         test_db = root / "test_study.db"
-
-        # Copy the existing database without modifying it.
-
-        source = sqlite3.connect(
-            source_db.as_uri() + "?mode=ro",
-            uri=True
-        )
-
-        destination = sqlite3.connect(test_db)
-
-        try:
-
-            source.backup(destination)
-
-        finally:
-
-            destination.close()
-            source.close()
-
         test_uri = (
             "sqlite:///" + test_db.as_posix()
         )
 
-        # Start a separate application using the copied database.
+        # Start a separate application using an isolated database.
 
-        with patch.object(
+        with patch.object(Config, "SECRET_KEY", "isolated-test"), patch.object(
             Config,
             "SQLALCHEMY_DATABASE_URI",
             test_uri
@@ -113,13 +86,21 @@ class TestOwnershipIsolation(unittest.TestCase):
                     "Unsafe test database configuration."
                 )
 
-            owner = db.session.get(User, 1)
-
-            if owner is None:
-
-                raise RuntimeError(
-                    "Original owner account was not found."
-                )
+            owner = create_user("owner", "First Student", uuid4().hex)
+            course = Course(name="Calculus", code="CAL", owner_id=owner.id)
+            db.session.add(course)
+            db.session.flush()
+            task = Task(course_id=course.id, title="Series", confirmed=True)
+            topic = Topic(course_id=course.id, title="Series")
+            db.session.add_all([task, topic, Syllabus(course_id=course.id, filename="demo.pdf")])
+            db.session.flush()
+            start = datetime.now()
+            quiz = Quiz(topic_id=topic.id, title="Practice")
+            db.session.add_all([quiz, StudySession(task_id=task.id, start_time=start,
+                end_time=start + timedelta(minutes=25), planned_minutes=25)])
+            db.session.flush()
+            db.session.add(QuizAttempt(quiz_id=quiz.id, attempt_number=1))
+            db.session.commit()
 
             cls.owner_id = owner.id
 
@@ -380,7 +361,7 @@ class TestOwnershipIsolation(unittest.TestCase):
 
         self.assertEqual(endpoint, "courses.delete")
 
-        # Disable CSRF only for this request on the copied database.
+        # Disable CSRF only for this request on an isolated database.
         with patch.dict(
             self.app.config,
             {"WTF_CSRF_ENABLED": False}

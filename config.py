@@ -30,7 +30,13 @@ class Config:
         "sqlite:///study.db"
     )
 
+    # Use the installed psycopg 3 driver for standard Render URLs.
+    if SQLALCHEMY_DATABASE_URI.startswith(("postgres://", "postgresql://")):
+        SQLALCHEMY_DATABASE_URI = "postgresql+psycopg://" + SQLALCHEMY_DATABASE_URI.split("://", 1)[1]
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Replace idle connections closed by the database before starting a transaction.
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
 
     # Student registration

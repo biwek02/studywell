@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Profile &amp; settings</h1>
+<div class="settings">
+{% if code %}<section class="card" role="status"><h2>Save your code now</h2>
+<p>This code appears only once. Store it in a password manager. Anyone with it can reset your password.</p>
+<code>{{ code }}</code></section>{% endif %}
+<form class="card" method="post">
+<h2>Profile · {{ current_user.username }}</h2>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Display name<input name="display_name" maxlength="100" value="{{ current_user.display_name }}" required></label>
+<button class="btn btn-primary" name="action" value="name">Save name</button></form>
+{% for action in ['code','password'] %}
+<form method="post" class="card">
+{% if action == 'code' %}
+<h2>Password recovery</h2><p>{{ 'A code is active. Generating another invalidates it.' if has_code else 'Save a one-time code before you lose access.' }}</p>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% else %}<h2>Change password</h2><p>This signs out other sessions and invalidates your recovery code.</p>{% endif %}
+<label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+{% if action == 'password' %}{% include 'auth/fields.html' %}{% endif %}
+<button class="btn btn-primary" name="action" value="{{ action }}">{{ 'Generate recovery code' if action == 'code' else 'Change password' }}</button>
+</form>{% endfor %}</div>
+{% endblock %}

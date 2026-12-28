@@ -1,0 +1,5 @@
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>New password (15–128 characters)
+<input type="password" name="password" minlength="15" maxlength="128" autocomplete="new-password" required></label>
+<label>Confirm new password
+<input type="password" name="confirm_password" minlength="15" maxlength="128" autocomplete="new-password" required></label>

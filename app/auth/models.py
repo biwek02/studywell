@@ -130,3 +130,9 @@ class User(UserMixin, db.Model):
     def __repr__(self):
 
         return f"<User {self.username}>"
+
+
+class AccountSecurity(db.Model):
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    recovery_digest = db.Column(db.String(64), unique=True)
+    version = db.Column(db.Integer, nullable=False, default=0)

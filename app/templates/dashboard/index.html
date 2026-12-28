@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard | StudyAI{% endblock %}
+{% block title %}Dashboard | Study Well{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet"
@@ -48,6 +48,33 @@
         <h2>{{ rewards_earned }}</h2>
     </div>
 
+</section>
+
+<section class="dashboard-section">
+    <div class="card">
+        <h2>Next study step</h2>
+        {% if upcoming %}
+        <a class="btn btn-primary" href="{{ url_for('sessions.focus') }}">Open Focus Mode</a>
+        {% elif not courses %}
+        <p>1. Add a course → 2. Confirm syllabus tasks → 3. Set availability → 4. Plan your sessions</p>
+        <a href="{{ url_for('courses.add') }}">Start with a course</a>
+        {% elif not pending_tasks %}
+        <p>{{ 'Your confirmed tasks are complete.' if completed_tasks else 'Upload a syllabus or enter it manually, then confirm the tasks.' }}</p>
+        <a href="{{ url_for('syllabus.index') }}">Review academic information</a>
+        {% elif not available %}
+        <a href="{{ url_for('availability.add') }}">Add your weekly study hours</a>
+        {% else %}
+        <a href="{{ url_for('schedule.index') }}">Generate your study schedule</a>
+        {% endif %}
+        {% if ranked %}
+        <h3>Study recommendations</h3>
+        <p class="subtitle">Ranked by deadline, task type, course difficulty, workload and progress.</p>
+        <ol>{% for task, priority in ranked %}
+        <li><strong>{{ task.course.code }} · {{ task.title }}</strong> — {{ priority.level }} priority · {{ priority.remaining_minutes }} min left{% if task.due_date %} · due {{ task.due_date.strftime('%d %b %Y') }}{% endif %}</li>
+        {% endfor %}</ol>
+        <a href="{{ url_for('tasks.index') }}">Review all tasks</a>
+        {% endif %}
+    </div>
 </section>
 
 <section class="dashboard-section">
@@ -117,22 +144,6 @@
         </div>
 
         {% endfor %}
-
-    </div>
-
-</section>
-
-<section class="dashboard-section">
-
-    <div class="card">
-
-        <h2>AI Study Recommendations</h2>
-
-        <p class="subtitle">
-            Personalized recommendations will become
-            available after syllabus analysis and
-            smart scheduling are implemented.
-        </p>
 
     </div>
 

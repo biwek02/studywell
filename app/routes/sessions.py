@@ -17,6 +17,7 @@ from app.extensions import db
 from app.models import StudySession
 
 from app.ownership.service import (
+    owned_query,
     get_owned_or_404
 )
 
@@ -587,3 +588,17 @@ def missed(session_id):
         url_for("schedule.index")
 
     )
+
+@sessions_bp.get("/focus")
+@login_required
+def focus():
+    active = owned_query(StudySession).filter(
+        StudySession.status.in_(["in_progress", "paused", "active"])
+    ).first()
+    if active:
+        return redirect(url_for("sessions.detail", session_id=active.id))
+    pending = owned_query(StudySession).filter(
+        StudySession.status == "pending",
+        StudySession.task.has(completed=False, confirmed=True),
+    ).order_by(StudySession.start_time).all()
+    return render_template("focus/index.html", pending=pending)

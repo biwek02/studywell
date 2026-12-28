@@ -318,3 +318,8 @@ body {
     }
 
 }
+.account-link {display:block; background:transparent; color:white; border:none; padding:10px; cursor:pointer; font:inherit; font-size:14px; text-decoration:underline}
+.settings {max-width:680px; display:grid; gap:18px; overflow-wrap:anywhere}
+.settings input:not([type=hidden]) {display:block; width:100%; padding:12px; margin:6px 0 16px; border:1px solid #94a3b8; border-radius:8px; font:inherit; box-sizing:border-box}
+.settings .card {min-width:0}
+.settings .btn {display:inline-block}

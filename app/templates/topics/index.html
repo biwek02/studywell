@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-Learning Topics | StudyAI
+Learning Topics | Study Well
 {% endblock %}
 
 
@@ -20,6 +20,12 @@ Learning Topics | StudyAI
 
 {% block content %}
 
+<dialog id="sw-detail" aria-labelledby="sw-heading">
+    <button class="sw-close" type="button" aria-label="Close topic">×</button>
+    <p>Learning Topics</p>
+    <h2 id="sw-heading"></h2>
+    <div id="sw-details"></div>
+</dialog>
 <div class="topics-page">
 
     <div class="topics-header">
@@ -66,7 +72,7 @@ Learning Topics | StudyAI
 
             <p>
 
-                StudyAI automatically creates learning
+                Study Well automatically creates learning
                 topics from your confirmed academic tasks.
 
             </p>
@@ -442,7 +448,7 @@ Learning Topics | StudyAI
                         </span>
 
 
-                        <h3 class="topic-title">
+                        <h3 class="topic-title"><button type="button" class="sw-topic" aria-haspopup="dialog">
 
                             {% if topic.completed %}
 
@@ -451,7 +457,7 @@ Learning Topics | StudyAI
                             {% endif %}
 
                             {{ topic.title }}
-
+                            <span aria-hidden="true"> ›</span></button>
                         </h3>
 
 
@@ -596,6 +602,7 @@ Learning Topics | StudyAI
 
 
                 <div class="topic-actions">
+                    <a class="sw-library" href="{{ url_for('materials.index', course_id=topic.course_id, topic_id=topic.id) }}">Study materials</a>
 
                     <form method="POST"
                           action="{{ url_for(

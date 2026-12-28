@@ -1,6 +1,6 @@
 from io import BytesIO
 
-import fitz
+import pymupdf as fitz
 
 from flask import Flask
 

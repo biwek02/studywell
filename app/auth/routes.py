@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import click
 import os
 
@@ -21,7 +23,7 @@ from flask_login import (
 )
 
 from app.extensions import db
-from app.auth.models import User
+from app.auth.models import User, AccountSecurity
 
 from app.auth.service import (
     create_user,
@@ -109,6 +111,8 @@ def login():
                 record_login(user)
 
                 session.clear()
+                security = db.session.get(AccountSecurity, user.id)
+                session["account_version"] = security.version if security else 0
 
                 if not login_user(user, remember=False):
 
@@ -306,3 +310,80 @@ def register_auth_commands(app):
         click.echo(
             f"Owner account created: {user.username}"
         )
+
+def security_for(user):
+    record = db.session.get(AccountSecurity, user.id)
+    if record is None:
+        record = AccountSecurity(user_id=user.id, version=0)
+        db.session.add(record)
+    return record
+
+
+def new_password(user):
+    password = request.form.get("password", "")
+    if password != request.form.get("confirm_password"):
+        raise ValueError("Passwords do not match.")
+    user.set_password(password)
+
+
+@auth_bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    code = None
+    if request.method == "POST":
+        try:
+            action = request.form.get("action")
+            if action == "name":
+                name = request.form.get("display_name", "").strip()
+                if not 1 <= len(name) <= 100:
+                    raise ValueError("Enter a name of up to 100 characters.")
+                current_user.display_name = name
+            elif action in ("password", "code"):
+                if not current_user.check_password(request.form.get("current_password")):
+                    raise ValueError("Check your current password.")
+                record = security_for(current_user)
+                if action == "password":
+                    new_password(current_user)
+                    record.version += 1
+                    record.recovery_digest = None
+                else:
+                    code = secrets.token_urlsafe(32)
+                    record.recovery_digest = hashlib.sha256(code.encode()).hexdigest()
+            else:
+                abort(400)
+            db.session.commit()
+            if action == "password":
+                session["account_version"] = record.version
+            if not code:
+                flash("Changes saved.", "success")
+                return redirect(url_for("auth.profile"))
+        except ValueError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+    security = db.session.get(AccountSecurity, current_user.id)
+    return render_template("auth/profile.html", code=code,
+                           has_code=bool(security and security.recovery_digest)), 200, {
+        "Cache-Control": "no-store"
+    }
+
+
+@auth_bp.route("/recover", methods=["GET", "POST"])
+def recover():
+    if request.method == "POST":
+        digest = hashlib.sha256(request.form.get("code", "").strip().encode()).hexdigest()
+        try:
+            # Consume the code atomically, including on SQLite.
+            record = AccountSecurity.query.filter_by(recovery_digest=digest).first()
+            if not record or AccountSecurity.query.filter_by(recovery_digest=digest).update(
+                {"recovery_digest": None, "version": AccountSecurity.version + 1}
+            ) != 1:
+                raise ValueError("Invalid or already used recovery code.")
+            new_password(db.session.get(User, record.user_id))
+            db.session.commit()
+            session.clear()
+            flash("Password reset. Sign in and generate a new recovery code.", "success")
+            return redirect(url_for("auth.login"))
+        except ValueError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+    return render_template("auth/recover.html")

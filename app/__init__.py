@@ -5,7 +5,8 @@ from flask import (
     request,
     redirect,
     url_for,
-    jsonify
+    jsonify,
+    session
 )
 
 from flask_login import current_user
@@ -102,6 +103,11 @@ def create_app():
 
             return None
 
+        from app.auth.models import AccountSecurity
+        security = db.session.get(AccountSecurity, user.id)
+        if security and security.version != session.get("account_version", 0):
+            return None
+
         return user
 
 
@@ -184,6 +190,7 @@ def create_app():
             "auth.login",
 
             "auth.register",
+            "auth.recover",
 
             "static",
 

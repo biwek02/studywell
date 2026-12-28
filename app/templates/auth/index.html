@@ -13,7 +13,7 @@
 
     <title>
         {{ "Create Account" if mode == "register" else "Sign In" }}
-        — StudyAI
+        — Study Well
     </title>
 
     <link rel="stylesheet"
@@ -27,7 +27,7 @@
 
         <div class="auth-brand">
 
-            <h1>StudyAI</h1>
+            <h1>Study Well</h1>
 
             <p>Smart Study Management</p>
 
@@ -97,6 +97,7 @@
             <input type="text"
                    id="display-name"
                    name="display_name"
+                   value="{{ request.form.get('display_name', '') }}"
                    placeholder="Enter your full name"
                    maxlength="100"
                    autocomplete="name"
@@ -116,11 +117,20 @@
             <input type="text"
                    id="username"
                    name="username"
+                   {% if mode == "register" %}
+                   value="{{ request.form.get('username', '') }}"
+                   pattern="[A-Za-z0-9_]{3,32}"
+                   aria-describedby="username-help"
+                   {% endif %}
                    placeholder="Enter your username"
                    maxlength="32"
                    autocomplete="username"
                    required>
 
+
+            {% if mode == "register" %}
+            <small id="username-help">Use 3–32 letters (A–Z), numbers or underscores.</small>
+            {% endif %}
 
             <!-- PASSWORD -->
 
@@ -189,6 +199,7 @@
         </form>
 
 
+        {% if mode == "login" %}<p class="auth-footer"><a href="{{ url_for('auth.recover') }}">Forgot password?</a></p>{% endif %}
         <!-- SWITCH BETWEEN LOGIN AND REGISTRATION -->
 
         {% if mode == "register" %}

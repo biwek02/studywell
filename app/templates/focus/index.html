@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Focus Mode | Study Well{% endblock %}
+{% block content %}
+<header class="page-header"><div><h1>Focus Mode</h1>
+<p class="subtitle">Pick a session to start its timer. You can pause and return here to continue.</p></div></header>
+<div class="settings">
+{% for item in pending %}
+<section class="card"><strong>{{ item.task.course.code }} · {{ item.planned_minutes }} min</strong>
+<h2>{{ item.task.title }}</h2><p>{{ item.start_time.strftime('%a, %d %b %Y · %H:%M') }}</p>
+<form method="post" action="{{ url_for('sessions.start', session_id=item.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="btn btn-primary">Start focus session</button></form></section>
+{% else %}
+<section class="card"><h2>No pending sessions</h2>
+<p>Confirm a task from your syllabus, add available hours and generate your schedule. For a Pomodoro session, choose 25 minutes with a 5-minute break.</p>
+<a class="btn btn-primary" href="{{ url_for('schedule.index') }}">Plan a session</a>
+<a class="btn" href="{{ url_for('dashboard.index') }}">View setup steps</a></section>
+{% endfor %}</div>
+{% endblock %}

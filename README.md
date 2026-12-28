@@ -1,6 +1,6 @@
-# StudyAI — Intelligent Academic Study Management
+# Study Well — Intelligent Academic Study Management
 
-StudyAI is a Python-based academic productivity application
+Study Well is a Python-based academic productivity application
 designed to help students organize coursework, manage deadlines,
 build personalized study schedules, and improve learning performance.
 
@@ -24,7 +24,7 @@ build personalized study schedules, and improve learning performance.
 
 ## Artificial Intelligence and Algorithms
 
-StudyAI combines natural language processing and rule-based
+Study Well combines natural language processing and rule-based
 algorithms without relying on paid generative AI APIs.
 
 ### Syllabus Analysis
@@ -121,7 +121,7 @@ Visit http://127.0.0.1:5000.
 
 ## Privacy and Security
 
-StudyAI implements password hashing, CSRF protection,
+Study Well implements password hashing, CSRF protection,
 authenticated routes, and account-specific database queries.
 
 Camera use is optional. Camera previews are not intended

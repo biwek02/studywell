@@ -12,9 +12,11 @@ from app.models import (
     Course,
     Task,
     FocusSession,
-    RewardHistory
+    StudySession,
+    Availability
 )
 
+from app.ai_engine.priority_engine import calculate_priority
 from app.ownership.service import owned_query
 
 
@@ -38,9 +40,18 @@ def index():
 
     course_count = len(courses)
 
-    pending_tasks = owned_query(Task).filter_by(
-        completed=False
-    ).count()
+    tasks = owned_query(Task).filter_by(confirmed=True, completed=False).all()
+    pending_tasks = len(tasks)
+    ranked = [(task, calculate_priority(
+        task.task_type, task.due_date, task.course.difficulty,
+        task.estimated_minutes, task.completed_minutes
+    )) for task in tasks]
+    ranked.sort(key=lambda pair: pair[1]["score"], reverse=True)
+    available = owned_query(Availability).filter_by(is_active=True).first()
+    upcoming = owned_query(StudySession).filter(
+        StudySession.status.in_(["in_progress", "paused", "active", "pending"]),
+        StudySession.task.has(completed=False, confirmed=True)
+    ).first()
 
     completed_tasks = owned_query(Task).filter_by(
         completed=True
@@ -62,8 +73,11 @@ def index():
         1
     )
 
-    rewards_earned = owned_query(
-        RewardHistory
+    # Each completed timer unlocks one opportunity to choose a reward.
+    rewards_earned = owned_query(FocusSession).filter(
+        FocusSession.completed.is_(True),
+        FocusSession.target_seconds > 0,
+        FocusSession.focused_seconds >= FocusSession.target_seconds,
     ).count()
 
     return render_template(
@@ -71,6 +85,9 @@ def index():
         "dashboard/index.html",
 
         courses=courses,
+        ranked=ranked[:3],
+        available=available,
+        upcoming=upcoming,
 
         course_count=course_count,
 
@@ -96,7 +113,7 @@ def health():
 
         "status": "running",
 
-        "application": "AI Study Management",
+        "application": "Study Well",
 
         "version": "0.1.0"
 
